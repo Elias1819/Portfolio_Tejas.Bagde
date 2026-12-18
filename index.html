@@ -1,0 +1,719 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tejas Bagde portfolio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Dark, minimal engineering portfolio for a mechanical engineer, in three colors. A Three.js point-cloud that morphs between a gear, a quadcopter and an orbit as you scroll, and three live 3D CAD viewers (a micro drone, a 5-DOF bracket that moves, a rotary base) can be dragged. Shows a toolkit band, a thermal coating explorer, an exploded rotary base with a spinning rotor, a mesh-detail slider, a beta-angle orbit explainer, the NOVA CAD viewer, a STEP to GLB engine story carousel, digital twins and experience.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Concept: three colors only. Obsidian ground, ice text in four tints, one cyan signal. Hairlines, small type, springy 200-300ms motion. One big moment (a point cloud that morphs from gear to enclosure to quadcopter to orbit as you scroll), live CAD viewers as the proof. */
+:root{
+  --bg:#06080D; --ice:#E8EEF7; --cy:#22D3EE; --cyrgb:34,211,238; --veil1:rgba(6,8,13,.55); --veil2:rgba(6,8,13,.85); --navbg:rgba(6,8,13,.6); --panel2:rgba(10,14,22,.6); --panel3:rgba(10,14,22,.8); --stage:#070A10; --hudbg:rgba(6,8,13,.7); --onpri:#04141A; --prih:#5BE0F3;
+  --mu:#9BA7BA; --dim:#8794A8; --line:rgba(232,238,247,.10); --line2:rgba(232,238,247,.2); --panel:rgba(10,14,22,.72);
+  --disp:'Space Grotesk','Inter',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --ease:cubic-bezier(.16,1,.3,1); color-scheme:dark;
+}
+.brand svg{color:var(--cy)}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ice);font:15px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.veil{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 80% at 70% 20%,transparent 0,var(--veil1) 70%),linear-gradient(180deg,transparent 60%,var(--veil2))}
+main,header{position:relative;z-index:1}
+.wrap{max-width:1080px;margin:0 auto}
+a{color:inherit}
+h1,h2,h3{font-family:var(--disp);margin:0;font-weight:500;letter-spacing:-.03em;text-wrap:balance}
+p{margin:0}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.cy{color:var(--cy)}
+.eyebrow{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cy)}
+.eyebrow::before{content:"";width:20px;height:1px;background:var(--cy)}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;margin:0 -16px;padding:0 16px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:31;background:var(--veil2)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;max-width:1080px;margin:0 auto}
+.nav-bg{position:absolute;inset:0;background:var(--navbg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:-1}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:500 15px var(--disp);min-height:44px}
+.links{display:flex;gap:2px;align-items:center}
+.links a{color:var(--mu);text-decoration:none;font-size:13px;padding:0 11px;min-height:44px;display:flex;align-items:center;transition:color .2s}
+.links a:hover,.links a.on{color:var(--ice)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;font:500 13px var(--body);text-decoration:none;cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--ice);transition:transform .16s var(--ease),background .2s,border-color .2s,color .2s}
+.btn:active{transform:scale(.97)}
+.btn.pri,.links a.btn.pri{background:var(--cy);color:var(--onpri);border-color:var(--cy);font-weight:600}
+@media (hover:hover){.btn.pri:hover{background:var(--prih)}.btn:not(.pri):hover{border-color:var(--cy);color:var(--cy)}}
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+@media (max-width:900px){.links a:not(.keep){display:none}}
+
+.hero{padding:clamp(56px,11vh,120px) 0 48px;display:flex;flex-direction:column;gap:26px;min-height:min(86vh,800px);justify-content:center}
+.badge{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;padding:6px 14px 6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--panel2);backdrop-filter:blur(8px);font-size:12px;color:var(--mu)}
+.dot{position:relative;width:7px;height:7px;border-radius:50%;background:var(--cy)}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--cy);animation:ping 2s cubic-bezier(0,0,.2,1) infinite}
+@keyframes ping{75%,100%{transform:scale(2.6);opacity:0}}
+h1{font-size:clamp(42px,8vw,96px);line-height:.98;letter-spacing:-.045em;max-width:12ch;font-weight:500}
+h1 .cy{display:block}
+.lede{max-width:540px;font-size:clamp(16px,1.8vw,18px);color:var(--mu)}
+.lede b{color:var(--ice);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}
+.kpi{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.kpi b{font:500 clamp(22px,2.6vw,28px)/1.05 var(--disp);letter-spacing:-.03em}
+.kpi span{font-size:12px;color:var(--mu)}
+.scrollhint{display:flex;flex-wrap:wrap;gap:6px 10px}
+
+section{padding:clamp(52px,8vw,100px) 0 0}
+.head{display:flex;flex-direction:column;gap:12px;margin-bottom:28px;max-width:720px}
+.head h2{font-size:clamp(28px,4.2vw,44px);line-height:1.06}
+.head p{color:var(--mu);font-size:16px}
+.card{position:relative;border:1px solid var(--line);border-radius:18px;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:clamp(18px,3vw,32px);overflow:hidden;--mx:50%;--my:0%;transition:border-color .25s}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(380px circle at var(--mx) var(--my),rgba(var(--cyrgb),.09),transparent 60%)}
+@media (hover:hover){.card:hover::before{opacity:1}.card:hover{border-color:var(--line2)}}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line2);background:#000;object-fit:cover}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px}
+.stat{display:flex;flex-direction:column;gap:4px;min-width:0}
+.stat b{font:500 clamp(22px,2.6vw,30px)/1.05 var(--disp);letter-spacing:-.035em}
+.stat span{font-size:13px;color:var(--mu)}
+.sep{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);border-radius:7px;padding:3px 9px;font:400 11px var(--mono);color:var(--mu)}
+.cols{display:flex;flex-wrap:wrap;gap:18px 36px}
+.cols>div{flex:1 1 230px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cols b{font-weight:500}
+.cols p{color:var(--mu);font-size:14px}
+.nova-top{display:flex;flex-wrap:wrap;gap:16px 48px;margin-bottom:22px}
+.nova-top>div{flex:1 1 320px;min-width:0}
+.nova-top h3{font-size:clamp(24px,3vw,34px);line-height:1.1}
+.nova-top p{color:var(--mu)}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.bar>div:first-child{display:flex;justify-content:space-between;gap:12px}
+.bar i{font:400 12px var(--mono);color:var(--mu);font-style:normal}
+.track{height:8px;border-radius:99px;background:rgba(232,238,247,.08);overflow:hidden}
+.fill{height:100%;border-radius:99px;transform-origin:left;transform:scaleX(0);transition:transform 1.2s var(--ease)}
+.in .fill{transform:scaleX(1)}
+.seg{position:relative;display:flex;background:rgba(232,238,247,.05);border:1px solid var(--line);border-radius:11px;padding:3px;max-width:460px}
+.seg .ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);border-radius:8px;background:rgba(var(--cyrgb),.14);box-shadow:inset 0 0 0 1px rgba(var(--cyrgb),.5);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.seg button{position:relative;flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--mu);font:500 13px var(--body);cursor:pointer;transition:color .2s}
+.seg button[aria-selected=true]{color:var(--ice)}
+.tabtxt{min-height:72px;max-width:600px;color:var(--mu);margin-top:14px;font-size:14px}
+
+.car{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.car::-webkit-scrollbar{display:none}
+.sl{flex:0 0 min(84vw,340px);min-height:430px;scroll-snap-align:start;border:1px solid var(--line);border-radius:16px;background:var(--panel3);padding:22px;display:flex;flex-direction:column;gap:14px;transition:border-color .25s,transform .4s var(--ease)}
+@media (hover:hover){.sl:hover{border-color:var(--line2);transform:translateY(-3px)}}
+.sl .top{display:flex;justify-content:space-between}
+.sl h3{font-size:25px;line-height:1.08}
+.sl p,.sl li{color:var(--mu);font-size:14px}
+.sl ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.sl li b{display:block;color:var(--ice);font-weight:500;font-size:15px}
+.sl .ln{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sl .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--cy);color:var(--cy);font:500 11px var(--mono);margin-right:10px;flex:none}
+.sl .st{display:flex;align-items:center}
+.tree{display:flex;flex-direction:column;align-items:center;gap:8px;font:500 11px var(--mono)}
+.tree div{border:1px solid var(--line2);border-radius:8px;padding:5px 10px}
+.tree .a{border-color:var(--cy);color:var(--cy)}
+.tree .r{display:flex;gap:8px;border:0;padding:0;flex-wrap:wrap;justify-content:center}
+.tree .r div{padding:4px 8px}
+.pix{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.pix i{aspect-ratio:1;border-radius:3px;background:rgba(232,238,247,.12)}
+.pix i.c{background:var(--cy)}
+pre.code{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:12px var(--mono);color:var(--ice);overflow-x:auto;background:rgba(0,0,0,.35)}
+.ctl{display:flex;align-items:center;gap:10px;margin-top:2px}
+.ctl .btn{width:44px;padding:0}
+.dots{display:flex;gap:4px;margin-left:12px;flex:1;max-width:280px}
+.dots i{flex:1;height:2px;border-radius:2px;background:var(--line2);transition:background .25s}
+.dots i.on{background:var(--cy)}
+.ctl .mono{margin-left:auto}
+
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px}
+.v{padding:0;display:flex;flex-direction:column}
+.v.big{grid-column:1/-1}
+.stage{position:relative;aspect-ratio:4/3;background:radial-gradient(70% 70% at 50% 45%,rgba(var(--cyrgb),.07),transparent 70%),var(--stage);border-bottom:1px solid var(--line);touch-action:pan-y}
+.v.big .stage{aspect-ratio:21/9}
+@media (max-width:720px){.v.big .stage{aspect-ratio:4/3}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.hud{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:none}
+.hud .mono{background:var(--hudbg);padding:4px 8px;border-radius:6px}
+.hud .btn{pointer-events:auto;min-height:36px;padding:0 12px;background:var(--hudbg)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:11px var(--mono);color:var(--dim);letter-spacing:.1em;pointer-events:none}
+.vbody{padding:clamp(18px,2.6vw,28px);display:flex;flex-direction:column;gap:14px}
+.vbody h3{font-size:24px}
+.vbody p{color:var(--mu);font-size:14px}
+.vbody .stats{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px}
+.vbody .stat b{font-size:21px}
+.vbody .stat span{font-size:12px}
+.dof{display:flex;flex-wrap:wrap;gap:6px}
+.dof span{border:1px solid var(--line2);border-radius:7px;padding:3px 9px;font:400 11px var(--mono);color:var(--mu);transition:border-color .2s,color .2s}
+.dof span.on{border-color:var(--cy);color:var(--cy)}
+
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.pg .card{display:flex;flex-direction:column;gap:12px}
+.pg h3{font-size:21px}
+.pg p{color:var(--mu);font-size:14px}
+.tl{display:flex;flex-direction:column}
+.job{display:flex;flex-wrap:wrap;gap:8px 40px;padding:28px 0;border-top:1px solid var(--line)}
+.job:last-child{border-bottom:1px solid var(--line)}
+.job .when{flex:0 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--dim)}
+.job .when b{font:400 12px var(--mono);color:var(--cy)}
+.job .what{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.job h3{font-size:20px}
+.job .role{color:var(--mu);font-size:14px}
+.job ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;color:#C9D2DF;font-size:14px}
+.bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px 36px}
+.bg b{display:block;margin-bottom:6px;font-weight:500}
+.bg span{display:block;color:var(--mu);font-size:14px}
+.close{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px}
+.close h2{font-size:clamp(28px,4.6vw,50px);line-height:1.04;grid-column:1/-1;max-width:18ch}
+.pt{border-top:1px solid var(--line2);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.pt b{font:500 17px var(--disp)}
+.pt span{color:var(--mu);font-size:14px}
+footer{position:relative;z-index:1;padding:64px 0 calc(36px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;color:var(--dim);font-size:12px}
+
+.js .rv{opacity:0;transform:translateY(12px);filter:blur(6px);transition:opacity .8s var(--ease),transform .8s var(--ease),filter .8s var(--ease)}
+.js .rv.in{opacity:1;transform:none;filter:none}
+.fade{animation:fu .9s var(--ease) both}
+.fade.d1{animation-delay:.06s}.fade.d2{animation-delay:.15s}.fade.d3{animation-delay:.24s}.fade.d4{animation-delay:.34s}
+@keyframes fu{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .rv{opacity:1;transform:none;filter:none}.fill{transform:scaleX(1)}}
+.tk{display:grid;grid-template-columns:210px 1fr;gap:10px 24px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}
+.tk:first-of-type{border-top:0;padding-top:4px}
+.tk b{font:500 15px var(--disp);letter-spacing:-.02em;display:block}.tk small{display:block;color:var(--dim);font-size:12px;margin-top:3px}
+.chip.hi{border-color:rgba(var(--cyrgb),.55);color:var(--ice)}
+@media (max-width:700px){.tk{grid-template-columns:1fr}}
+.rng{display:flex;align-items:center;gap:14px}.rng input{flex:1;accent-color:var(--cy);min-height:32px;cursor:pointer}
+.ro{font:500 12px var(--mono);color:var(--cy)}
+
+.morphcap{flex:1;padding-left:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim);transition:opacity .4s}
+@media (max-width:1100px){.morphcap{display:none}}
+.chip.opt{background:transparent;cursor:pointer;min-height:32px;padding:3px 12px;transition:border-color .2s,color .2s}
+.chip.opt.on{border-color:var(--cy);color:var(--cy)}
+.hud .mono{max-width:60%}
+.did{display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--cy);padding:2px 0 2px 12px;color:var(--ice)!important;font-size:14px}
+.plain{display:flex;flex-direction:column;gap:4px;max-width:540px;border-left:2px solid var(--cy);padding-left:14px;color:var(--ice);font-size:15px}
+.sep+.did,.nova-top+.did{margin-top:0}
+</style>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header>
+<nav><div class="nav-bg"></div>
+<div class="nav">
+<a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="21" stroke="currentColor" stroke-width="3"/><path d="M24 9 L27.2 20.8 L39 24 L27.2 27.2 L24 39 L20.8 27.2 L9 24 L20.8 20.8 Z" fill="currentColor"/></svg>Tejas Bagde</a>
+<div class="links">
+<a href="#toolkit">Toolkit</a><a href="#work">Work</a><a href="#cad">3D CAD</a><a href="#twins">Twins</a><a href="#projects">Projects</a><a href="#experience">Experience</a>
+
+<a class="btn keep" href="https://www.linkedin.com/in/tejas-bagde1819" target="_blank" rel="noopener" style="min-height:40px">LinkedIn</a>
+</div>
+</div>
+</nav>
+</header>
+
+<main>
+<div class="wrap" id="top">
+<div class="hero">
+<div class="badge fade"><span class="dot"></span>Open to full-time roles · Bengaluru</div>
+<h1 class="fade d1">Heavy CAD in. <span class="cy">Light 3D out.</span></h1>
+<p class="lede fade d2"><b>Tejas Bagde</b>, mechanical engineer and ex-Volvo Group R&amp;D. I build CAD, PLM and 3D visualization tools that put truck-scale engineering data in a browser.</p>
+<p class="plain fade d2"><span class="mono">In plain words</span>Trucks are designed in software that few people can open. I turn those huge files into light 3D models that open in any browser, so more people can see, check and decide faster.</p>
+<div class="row fade d3"><a class="btn pri" href="#work">See the work</a><a class="btn" href="#cad">Rotate my CAD models</a></div>
+<div class="kpis fade d4">
+<div class="kpi"><b>322–450 MB</b><span>GLB from a 4.5 GB STEP, real Volvo assembly</span></div>
+<div class="kpi"><b>~300</b><span>users across 3 teams on NOVA</span></div>
+<div class="kpi"><b>~8 hrs/day</b><span>saved on a 13-truck activity series</span></div>
+<div class="kpi"><b>400+</b><span>3D annotations created and validated</span></div>
+</div>
+<div class="scrollhint mono fade d4"><span>Scroll</span><span class="cy">· the shape behind the page changes with every chapter</span></div>
+</div>
+</div>
+
+<div class="wrap">
+<section id="toolkit">
+<div class="head rv"><div class="eyebrow">Toolkit</div><h2>The tools I work with.</h2><p>Across design, product data, simulation and automation, in industry and in my own projects. Every tool here is one I have used.</p></div>
+<div class="card rv" style="padding-top:clamp(14px,2vw,22px);padding-bottom:clamp(14px,2vw,22px)">
+<div class="tk"><div><b>CAD &amp; PLM</b></div><div class="chips"><span class="chip hi">PTC Creo (Parametric, MCAD, View, Illustrate)</span><span class="chip hi">Windchill PLM</span><span class="chip hi">Pixyz Studio</span><span class="chip hi">AutoCAD</span><span class="chip hi">Fusion 360</span><span class="chip hi">Blender</span></div></div>
+<div class="tk"><div><b>Product engineering</b></div><div class="chips"><span class="chip hi">Product structures</span><span class="chip hi">Configuration &amp; BOM management</span><span class="chip hi">Digital twin (XML)</span><span class="chip hi">Digital mock-up (DMU)</span><span class="chip hi">Verification &amp; validation (V&amp;V)</span><span class="chip hi">CAD validation</span><span class="chip hi">Engineering change management (ECO, ECR)</span><span class="chip hi">Volvo tools: KOLA · EDB · AVP · GWYN · ProTOM</span></div></div>
+<div class="tk"><div><b>Simulation</b></div><div class="chips"><span class="chip hi">ANSYS</span><span class="chip hi">MATLAB</span><span class="chip hi">SimScale</span><span class="chip hi">GMAT</span><span class="chip hi">IPS</span><span class="chip hi">IC.IDO</span></div></div>
+<div class="tk"><div><b>Programming &amp; data</b></div><div class="chips"><span class="chip hi">Python (engineering automation, data processing &amp; workflow optimisation)</span><span class="chip hi">Visual Studio</span><span class="chip hi">GitHub</span><span class="chip hi">FastAPI</span><span class="chip hi">OpenCascade</span><span class="chip hi">CadQuery</span><span class="chip hi">Three.js</span><span class="chip hi">MS Office (Excel for analysis and reporting)</span></div></div>
+</div>
+</section>
+
+<section id="work">
+<div class="head rv"><div class="eyebrow">Flagship · NOVA T2.0</div><h2>A CAD viewer for people without CAD.</h2></div>
+<div class="card rv">
+<div class="nova-top">
+<div><h3>Next Gen Optimized Visualization Archive</h3></div>
+<div><p>Truck CAD lived in Creo, and technicians who needed to look at it had no license. NOVA converts models to lightweight GLB and serves them in a browser library behind company sign-in. I built the proof of concept alone and the base for the production rollout, now run under Virtual Build, Complete Vehicle India.</p></div>
+</div>
+<p class="did"><span class="mono">My part</span>I built the proof of concept alone, then the base that the production version grew from.</p>
+<video controls playsinline preload="metadata" poster="m/nova.jpg" src="m/nova-demo.mp4" aria-label="NOVA demo video"></video>
+<div class="stats sep">
+<div class="stat"><b>~8 hrs</b><span>saved a day on a 13-truck series, plus 20–30 rig activities</span></div>
+<div class="stat"><b>322–450 MB</b><span>GLB from a 4.5 GB STEP, tested on a real Volvo assembly</span></div>
+<div class="stat"><b>20 min</b><span>to prepare a model and upload it</span></div>
+<div class="stat"><b>40–100 GB</b><span>of models expected each year</span></div>
+</div>
+<div class="sep bars">
+<div class="mono">Two real conversions</div>
+<div class="bar"><div><span>Spoiler assembly · STEP</span><i>215 MB</i></div><div class="track"><div class="fill" style="width:100%;background:#4A586D"></div></div></div>
+<div class="bar"><div><span>Spoiler assembly · GLB in NOVA</span><i>23 MB</i></div><div class="track"><div class="fill" style="width:10.7%;background:var(--cy);transition-delay:.25s"></div></div></div>
+<div class="bar"><div><span>Full truck assembly · STEP</span><i>4.5 GB</i></div><div class="track"><div class="fill" style="width:100%;background:#4A586D"></div></div></div>
+<div class="bar"><div><span>Full truck assembly · GLB</span><i>322–450 MB</i></div><div class="track"><div class="fill" style="width:10%;background:var(--cy);transition-delay:.25s"></div></div></div>
+</div>
+<div class="sep">
+<div class="mono" style="margin-bottom:12px">Creo to browser</div>
+<div class="seg" role="tablist" aria-label="Pipeline stage">
+<div class="ind" id="ind"></div>
+<button role="tab" aria-selected="true" data-i="0">Source</button><button role="tab" aria-selected="false" data-i="1">Convert</button><button role="tab" aria-selected="false" data-i="2">Host</button><button role="tab" aria-selected="false" data-i="3">View</button>
+</div>
+<p class="tabtxt" id="tabtxt" aria-live="polite"></p>
+</div>
+</div>
+</section>
+
+<section id="engine">
+<div class="head rv"><div class="eyebrow">Conversion engine · step_to_glb.py v6.1</div><h2>STEP to GLB. 4.5 GB in, 322–450 MB out.</h2><p>A Python engine that turns a full STEP assembly into one lightweight GLB. The product tree, part names, colors and placements come through exactly. Tested on a real CAD assembly at Volvo.</p></div>
+<div class="card rv">
+<div class="stats">
+<div class="stat"><b>4.5 GB</b><span>STEP assembly</span></div>
+<div class="stat"><b class="cy">322–450 MB</b><span>GLB output, 90–93% smaller</span></div>
+<div class="stat"><b>~3.5 min</b><span>reference run on a ~5 GB assembly, every part converted</span></div>
+<div class="stat"><b>0.03 mm</b><span>maximum geometry shift after Draco</span></div>
+</div>
+<div class="sep cols">
+<div><b>Why Draco, not Meshopt</b><p>On the same assembly Draco moved geometry by at most 0.03 mm and left placements unchanged. Meshopt shifted nodes by up to 479 mm, so I dropped it.</p></div>
+<div><b>Every run is checked</b><p>A lite GLB, a tree JSON and a validation report come out together, so a converted model can be trusted without opening the source.</p></div>
+<div><b>Known limits</b><p>4 GB GLB cap, browsers struggle above 2 GB, no normals or textures, and a single root product is required.</p></div>
+</div>
+<p class="did"><span class="mono">My part</span>I wrote the engine and its validation checks, and tested it on a real Volvo assembly.</p>
+<div class="chips sep"><span class="chip">Python</span><span class="chip">OpenCascade</span><span class="chip">XCAF</span><span class="chip">Draco</span><span class="chip">gltf-transform</span><span class="chip">GLB</span></div>
+</div>
+
+<div class="head rv" style="margin:56px 0 22px"><div class="eyebrow">The story in 8 cards</div><h2 style="font-size:clamp(24px,3.4vw,34px)">From 4.5 GB to 0.4 GB, step by step.</h2></div>
+<div class="rv">
+<div class="car" id="car" tabindex="0" aria-label="STEP to GLB story, 8 cards">
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>01 / 08</span></div><div class="eyebrow">Overview</div><h3>From 4.5 GB to ~0.4 GB.</h3><p>A Python engine that converts a full STEP assembly into a lightweight GLB, with the structure intact.</p>
+<div class="bars" style="margin-top:auto"><div class="bar"><div><span>STEP</span><i>4.5 GB</i></div><div class="track"><div class="fill" style="width:100%;background:#4A586D"></div></div></div><div class="bar"><div><span>GLB</span><i>322–450 MB</i></div><div class="track"><div class="fill" style="width:10%;background:var(--cy);transition-delay:.2s"></div></div></div></div></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>02 / 08</span></div><div class="eyebrow">The problem</div><h3>Big CAD files never get opened.</h3>
+<ul><li class="ln"><b>Locked behind software</b>Only people with a CAD license can look at the model.</li><li class="ln"><b>Too large to share</b>A multi-GB file is painful to email, review or version.</li><li class="ln"><b>Structure gets lost</b>Most converters flatten the tree, so names and assemblies disappear.</li></ul></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>03 / 08</span></div><div class="eyebrow">The goal</div><h3>Small file. <span class="cy">Faithful</span> model.</h3>
+<div class="tree"><div class="a">MAIN_ASSEMBLY</div><div class="r"><div>SUB_ASM_A</div><div>SUB_ASM_B</div></div><div class="r"><div>PART_001</div><div>PART_002</div><div>PART_003</div><div>PART_004</div></div></div>
+<div class="chips" style="margin-top:auto"><span class="chip">Hierarchy</span><span class="chip">Names</span><span class="chip">Colors</span><span class="chip">Placement</span></div></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>04 / 08</span></div><div class="eyebrow">How it works</div><h3>Six steps. One command.</h3>
+<ul>
+<li class="st"><span class="n">1</span><span><b>Read the product tree</b>Straight from the STEP file</span></li>
+<li class="st"><span class="n">2</span><span><b>Load into OpenCascade</b>Geometry, names, colors</span></li>
+<li class="st"><span class="n">3</span><span><b>Mesh each part once</b>Repeated parts reuse one mesh</span></li>
+<li class="st"><span class="n">4</span><span><b>Orient upright</b>One −90° X rotation at the root</span></li>
+<li class="st"><span class="n">5</span><span><b>Write the GLB</b>Tree and names embedded</span></li>
+<li class="st"><span class="n">6</span><span><b>Validate</b>Checked against the source tree</span></li></ul></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>05 / 08</span></div><div class="eyebrow">The trick</div><h3>Mesh once. Place everywhere.</h3><p>A part used 400 times is meshed one time. Every instance points at that mesh with its own position.</p>
+<div class="pix" style="margin-top:auto"><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i><i></i><i></i><i class="c"></i></div><p class="mono">Bright cells share one mesh</p></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>06 / 08</span></div><div class="eyebrow">The result</div><h3>Same model. One tenth of the size.</h3>
+<div class="bars"><div class="bar"><div><span>STEP</span><i>4.5 GB</i></div><div class="track"><div class="fill" style="width:100%;background:#4A586D"></div></div></div><div class="bar"><div><span>GLB</span><i>322–450 MB</i></div><div class="track"><div class="fill" style="width:10%;background:var(--cy);transition-delay:.2s"></div></div></div></div>
+<div class="stats" style="grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto"><div class="stat"><b style="font-size:20px" class="cy">90–93%</b><span>smaller</span></div><div class="stat"><b style="font-size:20px">~3.5 min</b><span>end to end</span></div><div class="stat"><b style="font-size:20px">All</b><span>parts converted</span></div></div></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>07 / 08</span></div><div class="eyebrow">Built-in safety</div><h3>Verified before it ships.</h3>
+<ul><li class="st"><span class="n">✓</span><b style="font-weight:400;color:var(--ice)">Tree matches the STEP source</b></li><li class="st"><span class="n">✓</span><b style="font-weight:400;color:var(--ice)">Part names unchanged</b></li><li class="st"><span class="n">✓</span><b style="font-weight:400;color:var(--ice)">Colors and placements intact</b></li></ul>
+<div class="ln" style="margin-top:auto"><div class="mono" style="color:var(--cy)">Still too large? Draco</div><p style="margin:6px 0 10px">One more command compresses the geometry. The original is replaced only if the result passes the same checks.</p><pre class="code">python compress_library.py model.glb</pre></div></div>
+<div class="sl"><div class="top mono"><span>STEP → GLB</span><span>08 / 08</span></div><div class="eyebrow">The takeaway</div><h3>Structure first. <span class="cy">Size</span> second.</h3><p>For CAD on the web, a small file is only useful if it still behaves like the assembly.</p>
+<div class="stats" style="grid-template-columns:1fr;gap:12px;margin-top:auto"><div class="stat"><b class="cy">~10 : 1</b><span>smaller than STEP</span></div><div class="stat"><b>~3.5 min</b><span>from STEP to GLB</span></div></div>
+<div class="chips"><span class="chip">Python</span><span class="chip">OpenCascade</span><span class="chip">glTF 2.0</span><span class="chip">Draco</span></div></div>
+</div>
+<div class="ctl"><button class="btn" id="prev" aria-label="Previous card">←</button><button class="btn" id="next" aria-label="Next card">→</button><div class="dots" id="dots"></div><span class="mono" id="cnt">01 / 08</span></div>
+</div>
+</section>
+
+<section id="cad">
+<div class="head rv"><div class="eyebrow">Live 3D CAD</div><h2>Drag them. These are my actual models.</h2><p>Each viewer loads a real part file converted to GLB. Drag to orbit, and let the bracket show all five of its adjustments.</p></div>
+<div class="vgrid">
+
+<div class="card v big rv">
+<div class="stage"><canvas id="cv-bracket" aria-label="Interactive 3D model of the 5-DOF bracket"></canvas><div class="loading">LOADING MODEL</div>
+<div class="hud"><span class="mono" id="dofnow">X · ±16.8 mm</span><button class="btn" id="play" aria-pressed="true">Pause</button></div></div>
+<div class="vbody">
+<div class="mono">Mechanism design · Design document, Oct 2026</div>
+<h3>Adjustable 5-DOF mounting bracket for a linear inspection light</h3>
+<p>A lockable positioner that moves a light to a new spot for each roller type and holds it rigid. Five 3 mm plates stack up to give three slides and two rotations in a 60 × 120 × 300 mm space, with no lead screws. The model sweeps clear of collisions across yaw −30° to +30° combined with tilt −45° to +45°.</p>
+<div class="dof" id="dof"><span class="on">X ±16.8 mm</span><span>Y ±9.3 mm</span><span>Z ±16.8 mm</span><span>Yaw ±30°</span><span>Tilt ±45°</span></div>
+<div class="stats"><div class="stat"><b>5</b><span>laser-cut plates, 6 bends</span></div><div class="stat"><b>0.26 kg</b><span>in 5052-H32 aluminium</span></div><div class="stat"><b>~6.7 kN</b><span>clamp force per M6 bolt at 8 N·m</span></div><div class="stat"><b>~20×</b><span>holding margin on a 2 kg light, to be tested</span></div></div>
+<p class="did"><span class="mono">My part</span>I compared the concepts, designed and modelled the mechanism, and wrote the design document with its tolerance and fastener specification.</p>
+<div class="chips"><span class="chip">Concept comparison</span><span class="chip">Sheet metal</span><span class="chip">Tolerance and fastener spec</span><span class="chip">Assembly steps</span><span class="chip">Open points listed</span></div>
+<div><a class="btn" href="https://drive.google.com/file/d/1K2Kr2i23hUaVJ8VY4NoAvKMmVuGNNdLb/view" target="_blank" rel="noopener">Read the design document ↗</a></div>
+</div>
+</div>
+
+<div class="card v rv">
+<div class="stage"><canvas id="cv-drone" aria-label="Interactive 3D model of AeroDuct 65"></canvas><div class="loading">LOADING MODEL</div><div class="hud"><span class="mono">Drag to orbit · explode to see the stack</span></div></div>
+<div class="vbody"><div class="mono">Aerospace · Design document, Oct 2026</div><h3>AeroDuct 65</h3>
+<p>A 65 mm-class ducted micro quadcopter: four Ø31 mm propellers, each inside its own guard ring, so it can fly close to people and obstacles. I derived thrust-to-weight from first principles, laid out diagonal spin pairs so reaction torque cancels, and checked every clearance in the model.</p>
+<label class="rng"><span class="mono">Explode</span><input id="xpl2" type="range" min="0" max="100" value="0" aria-label="Exploded view of AeroDuct 65"></label>
+<div class="stats"><div class="stat"><b>84 mm</b><span>square footprint, four Ø37 guard rings</span></div><div class="stat"><b>~37 g</b><span>estimated mass, 2:1 thrust target</span></div><div class="stat"><b>1.5 mm</b><span>propeller to guard clearance</span></div></div>
+<p>The chassis went through a failure analysis: vibration and yaw instability traced to flexible arms and uneven mass, then fixed with stiffer mounts, a re-centred controller board and symmetric wiring.</p>
+<p class="did"><span class="mono">My part</span>I sized it from first principles, modelled it, checked every clearance and wrote the design document.</p>
+<div class="chips"><span class="chip">First-principles sizing</span><span class="chip">Failure analysis</span><span class="chip">BOM and assembly</span><span class="chip">Open points listed</span></div><div><a class="btn" href="docs/AeroDuct65_Design_Document.pdf" target="_blank" rel="noopener">Read the design document</a></div></div>
+</div>
+
+<div class="card v rv">
+<div class="stage"><canvas id="cv-rba" aria-label="Interactive 3D model of the rotary base assembly inside its enclosure"></canvas><div class="loading">LOADING MODEL</div><div class="hud"><span class="mono">Drag to orbit · explode to see the stack</span><button class="btn" id="rba-spin" aria-pressed="true">Pause</button></div></div>
+<div class="vbody"><div class="mono">Mechanism design · Technical document, Dec 2026</div><h3>Rotary base assembly</h3>
+<p>A stepper-driven base that turns a hinge-held aluminium rod about one axis, packaged with an avionics bay and ADCS nozzles inside a 100 mm Al-6061 enclosure. The motor hangs below a chassis that stands on six standoffs, which frees the space for the bay. Two bearings carry the hinge.</p>
+<label class="rng"><span class="mono">Explode</span><input id="xpl" type="range" min="0" max="100" value="0" aria-label="Exploded view"></label>
+<div class="stats"><div class="stat"><b>90 × 90 × 92.7</b><span>mm, inside a 95 mm cube</span></div><div class="stat"><b>0.87 kg</b><span>whole system, 0.48 kg rotary base</span></div><div class="stat"><b>SF 7.9</b><span>worst stress at 50 g, hand calculation</span></div><div class="stat"><b>≈ 40 °C</b><span>worst case at β = 90° with white paint</span></div></div>
+<p class="did"><span class="mono">My part</span>I designed and modelled the assembly, ran the stress and thermal checks, and wrote the report and parts list for the Aule Space design challenge.</p>
+<div class="chips"><span class="chip">Chassis and standoffs</span><span class="chip">Thermal network model</span><span class="chip">BOM</span><span class="chip">0 interferences</span></div>
+<div><a class="btn" href="docs/Rotary_Base_Assembly_Technical_Document.pdf" target="_blank" rel="noopener">Read the design document</a></div></div>
+</div>
+</div>
+</section>
+
+<section id="explain">
+<div class="head rv"><div class="eyebrow">Explainers · Three.js</div><h2>Three ideas, made touchable.</h2><p>Small scenes I built to explain my work: why a lighter mesh loads faster, why a 90° beta angle is the hot case, and what a coating does to temperature. Drag, slide or tap.</p></div>
+<div class="vgrid">
+<div class="card v rv"><div class="stage"><canvas id="cv-lod" aria-label="Interactive torus-knot mesh whose triangle count changes with a slider"></canvas><div class="loading">LOADING</div><div class="hud"><span class="mono" id="lodtxt">10,752 triangles</span></div></div>
+<div class="vbody"><div class="mono">Conversion engine · illustrative</div><h3>Same shape, fewer triangles</h3><p>The idea behind my STEP-to-GLB engine: keep the silhouette, drop the triangles nobody can see. Drag the slider, or let it sweep on its own.</p>
+<label class="rng"><span class="mono">Detail</span><input id="lod" type="range" min="1" max="100" value="100" aria-label="Mesh detail"><span class="ro" id="lodsz">4.5 GB</span></label>
+<div class="chips"><span class="chip">Mesh decimation</span><span class="chip">Hierarchy kept</span><span class="chip">Browser-ready</span></div></div></div>
+<div class="card v rv"><div class="stage"><canvas id="cv-orbit" aria-label="Interactive orbit with a beta angle slider and eclipse readout"></canvas><div class="loading">LOADING</div><div class="hud"><span class="mono" id="ecl">Eclipse 0%</span><button class="btn" id="b90">β = 90°</button></div></div>
+<div class="vbody"><div class="mono">Space systems · thermal study</div><h3>Beta angle and eclipse</h3><p>Where the orbit plane sits relative to the sun sets how long a satellite spends in shadow. At β = 90° it never does, which is why my rotary base thermal study uses it as the worst case.</p>
+<label class="rng"><span class="mono">Beta</span><input id="beta" type="range" min="0" max="90" value="50" aria-label="Beta angle in degrees"><span class="ro" id="betav">50°</span></label>
+<div class="chips"><span class="chip">800 km LEO</span><span class="chip">Cylindrical shadow</span><span class="chip">Eclipse per orbit</span></div></div></div>
+
+<div class="card v big rv"><div class="stage"><canvas id="cv-heat" aria-label="Interactive 3D box whose colour shows its temperature for a chosen coating and power"></canvas><div class="loading">LOADING</div><div class="hud"><span class="mono" id="heatt">39.9 °C</span><span class="mono" id="heatn">AZ-93 white paint</span></div></div>
+<div class="vbody"><div class="mono">Thermal study · numbers from my report</div><h3>What a coating does to a box in orbit</h3><p>The worst case from my rotary base study: full sun, 50 °C panel. Pick a surface finish and add internal power. Each watt adds about 3.4 K.</p>
+<div class="chips" id="coats" role="group" aria-label="Surface finish"><button class="chip opt on" data-i="0">AZ-93 white</button><button class="chip opt" data-i="1">OSR</button><button class="chip opt" data-i="2">Black paint</button><button class="chip opt" data-i="3">Bare Al</button></div>
+<label class="rng"><span class="mono">Power</span><input id="pw" type="range" min="0" max="60" value="0" aria-label="Internal power in watts"><span class="ro" id="pwv">0 W</span></label></div></div>
+</div></section>
+
+<section id="twins">
+<div class="head rv"><div class="eyebrow">Digital twins</div><h2>Models that behave like the real thing.</h2></div>
+<div class="grid2">
+<div class="card rv" style="display:flex;flex-direction:column;gap:16px">
+<div class="mono">Warehouse intelligence</div><h3 style="font-size:26px">CDC Digital Twin</h3>
+<p style="color:var(--mu)">A 3D distribution center linked to operational data: KPIs, a flow board and a decision engine, running in the browser. It grew from my Warehouse Intelligence concept at Volvo.</p>
+<video controls playsinline preload="metadata" poster="m/cdc.jpg" src="m/cdc.mp4" aria-label="CDC Digital Twin walkthrough"></video>
+<p class="did"><span class="mono">My part</span>I turned my Warehouse Intelligence concept at Volvo into this browser twin.</p>
+<div class="chips"><span class="chip">Three.js</span><span class="chip">WebGL</span><span class="chip">Logistics data</span></div>
+<div><a class="btn pri" href="https://claude.ai/artifact/JGAttx5evkNycvfsuzBkNn" target="_blank" rel="noopener">Open interactive twin ↗</a></div>
+</div>
+<div class="card rv" style="display:flex;flex-direction:column;gap:16px">
+<div class="mono">Space systems · Personal project</div><h3 style="font-size:26px">LUNAR-R1 Crew Rover</h3>
+<p style="color:var(--mu)">A 2-crew, 4×4 lunar rover. Static CAD makes a rover hard to judge, so I modelled the frame, the loads and the cockpit as an interactive twin.</p>
+<video controls playsinline preload="metadata" poster="m/lunar.jpg" src="m/lunar.mp4" aria-label="LUNAR-R1 rover walkthrough"></video>
+<p class="did"><span class="mono">My part</span>A solo project: I modelled the frame, the loads and the cockpit.</p>
+<div class="stats" style="grid-template-columns:repeat(3,1fr);gap:10px"><div class="stat"><b style="font-size:21px">158</b><span>Al-Li and Ti tubes</span></div><div class="stat"><b style="font-size:21px">1,415 kg</b><span>gross mass</span></div><div class="stat"><b style="font-size:21px">+ve</b><span>stress margins</span></div></div>
+<div><a class="btn pri" href="https://drive.google.com/file/d/1marwgI-Qe9N09l6iL_fxGMOrNY4QbM8Y/view" target="_blank" rel="noopener">Open interactive rover ↗</a></div>
+</div>
+</div>
+</section>
+
+<section id="projects">
+<div class="head rv"><div class="eyebrow">More engineering</div><h2>Design, simulate, publish.</h2></div>
+<div class="pg">
+<div class="card rv"><div class="mono">Publication · IJIRT, April 2025</div><h3>In-house EV chassis</h3><p>Designed for 700–850 kg static and dynamic loads, modelled in Fusion 360 and validated with structural FEA in ANSYS. Co-authored a peer-reviewed paper (Vol 11, Issue 11).</p><p class="did"><span class="mono">My part</span>I co-authored the paper and worked on the chassis model and its FEA validation.</p>
+<div class="chips"><span class="chip">Fusion 360</span><span class="chip">ANSYS</span><span class="chip">FEA</span></div><div><a class="btn" href="https://ijirt.org/article?manuscript=175012" target="_blank" rel="noopener">Read the paper ↗</a></div></div>
+</div>
+</section>
+
+<section id="experience">
+<div class="head rv"><div class="eyebrow">Experience</div><h2>Where I have worked.</h2></div>
+<div class="tl rv">
+<div class="job"><div class="when"><b>Nov 2025 – Nov 2026</b><span>Bengaluru</span></div><div class="what"><div><h3>Volvo Group</h3><div class="role">Graduate Apprentice Trainee · Truck Technology &amp; Innovation, Virtual Builds, Complete Vehicle India</div></div>
+<ul><li>Built NOVA: first as a solo proof of concept, then the base for production.</li><li>Wrote the Python STEP-to-GLB engine, 4.5 GB STEP down to 322–450 MB.</li><li>Created and validated 400+ 3D annotations on FH and FM trucks (Sweden) and TM and TH trucks (Lyon) in Creo View and Creo Illustrate. Illustrate automation saved 7 hours and cut the workflow by 70%.</li><li>Built an X-BOM workflow with Pixyz Studio scripts that fetch part locations, making BOM traceability 95% faster.</li><li>Built and validated part-number-based X-BOM structures for FH and TM/TH variants, now 60–70% mature.</li><li>Updated digital twin models of US trucks across MACK, MVM and VNX variants using XML.</li></ul>
+<div class="chips"><span class="chip">Creo</span><span class="chip">Creo Illustrate</span><span class="chip">Windchill</span><span class="chip">Python</span><span class="chip">Pixyz Studio</span></div></div></div>
+<div class="job"><div class="when"><b>Nov 2025 – Feb 2026</b><span>Mumbai</span></div><div class="what"><div><h3>Adzzat</h3><div class="role">Founder's Office Associate</div></div>
+<ul><li>Delivered AI data annotation and model validation projects for international clients, AfterQuery and ShipD.</li><li>Handled client requirements for data labeling and quality checks.</li><li>Worked with cross-functional teams to raise accuracy and cut turnaround time.</li></ul></div></div>
+<div class="job"><div class="when"><b>Feb – Mar 2025</b><span>Surat</span></div><div class="what"><div><h3>Space Technology and Aeronautical Rocketry</h3><div class="role">Intern</div></div>
+<ul><li>Co-built a CubeSat prototype with GPS tracking, sea level estimation and a live camera feed.</li><li>Simulated and analyzed satellites in GMAT, backed by a study of space flight mechanics.</li></ul></div></div>
+</div>
+</section>
+
+<section id="about">
+<div class="head rv"><div class="eyebrow">Background</div><h2>Training and recognition.</h2></div>
+<div class="card rv">
+<div class="bg">
+<div><b>Education</b><span>B.Tech, Mechanical Engineering. Oriental Institute of Science &amp; Technology, Bhopal. 2021 – 2025. CGPA 8.4 / 10.</span><span>Graduation project: AGROBOT, an IoT agricultural robot for autonomous spraying and soil monitoring.</span></div>
+<div><b>Honors and roles</b><span>Branch Topper · Mr. Mechanical</span><span>1st place, inter-college technical paper presentation</span><span>Chief Technical Editor, college magazine</span><span>Training and Placement Representative</span></div>
+<div><b>Certifications</b><span>NPTEL: Automation in Manufacturing, Computer Integrated Manufacturing, Product Engineering &amp; Design Thinking</span><span>Coursera: Fusion 360, Digital Manufacturing, RPA &amp; UiPath, FEA &amp; Mesh Independence, Python</span></div>
+<div><b>Languages</b><span>English · Full professional</span><span>Hindi · Full professional</span><span>Korean · Elementary</span><span>German · Elementary</span></div>
+</div>
+</div>
+</section>
+
+<section id="next">
+<div class="close rv">
+<div class="eyebrow" style="grid-column:1/-1">What I bring</div>
+<h2>Ready to make your engineering data easier to use.</h2>
+<div class="pt"><b>CAD automation</b><span>Python pipelines that turn manual CAD prep into repeatable, validated runs.</span></div>
+<div class="pt"><b>3D for everyone</b><span>Browser tools that let technicians, planners and managers see the model without a CAD license.</span></div>
+<div class="pt"><b>Product data you can trust</b><span>X-BOM, configuration and Windchill work with validation built in.</span></div>
+<div class="row" style="grid-column:1/-1"><a class="btn pri" href="mailto:tejas1821mech@gmail.com">tejas1821mech@gmail.com</a><a class="btn" href="https://www.linkedin.com/in/tejas-bagde1819" target="_blank" rel="noopener">LinkedIn</a></div>
+<div class="chips" style="grid-column:1/-1"><span class="chip">Digital engineering</span><span class="chip">PLM and product configuration</span><span class="chip">CAD automation</span><span class="chip">Automotive and aerospace R&amp;D</span><span class="chip">Bengaluru or relocation</span></div>
+</div>
+</section>
+<footer><span>Tejas Bagde · Mechanical engineer · <a href="mailto:tejas1821mech@gmail.com">tejas1821mech@gmail.com</a></span><span>Built with Three.js · 2026</span></footer>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+document.documentElement.classList.add('js');
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function(){
+  var els=[].slice.call(document.querySelectorAll('.rv'));
+  if(!('IntersectionObserver' in window)||RM){els.forEach(function(e){e.classList.add('in')});return}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.06,rootMargin:'0px 0px -6% 0px'});
+  els.forEach(function(e){io.observe(e)});
+  setTimeout(function(){els.forEach(function(e){e.classList.add('in')})},6000);
+})();
+document.addEventListener('pointermove',function(ev){var c=ev.target.closest&&ev.target.closest('.card');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--mx',(ev.clientX-r.left)+'px');c.style.setProperty('--my',(ev.clientY-r.top)+'px')});
+(function(){
+  var T=['Creo MCAD assemblies and STEP files with the full product structure. Preparing a model needs Creo MCAD, Pixyz Studio, Python and VS Code.','Pixyz Studio and Python produce GLB files that keep the hierarchy, part names, transforms and metadata of the original assembly.','Models live in S3 buckets. The application is deployed through ArgoCD.','People sign in with SSO and open the model in any browser. No Creo license needed.'];
+  var b=[].slice.call(document.querySelectorAll('.seg button')),ind=document.getElementById('ind'),tx=document.getElementById('tabtxt');
+  function set(i){b.forEach(function(x,k){x.setAttribute('aria-selected',k===i)});ind.style.transform='translateX('+(i*100)+'%)';tx.textContent=T[i]}
+  b.forEach(function(x){x.addEventListener('click',function(){set(+x.dataset.i)})});set(0);
+})();
+(function(){
+  var c=document.getElementById('car'),f=[].slice.call(c.children),cnt=document.getElementById('cnt'),dots=document.getElementById('dots');
+  f.forEach(function(){dots.appendChild(document.createElement('i'))});var di=[].slice.call(dots.children);
+  function idx(){var best=0,d=1e9;f.forEach(function(e,i){var x=Math.abs(e.offsetLeft-f[0].offsetLeft-c.scrollLeft);if(x<d){d=x;best=i}});return best}
+  function upd(){var i=idx();cnt.textContent=('0'+(i+1)).slice(-2)+' / 0'+f.length;di.forEach(function(d,k){d.classList.toggle('on',k<=i)})}
+  function go(n){n=Math.max(0,Math.min(f.length-1,n));c.scrollTo({left:f[n].offsetLeft-f[0].offsetLeft,behavior:RM?'auto':'smooth'})}
+  document.getElementById('prev').onclick=function(){go(idx()-1)};
+  document.getElementById('next').onclick=function(){go(idx()+1)};
+  c.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();go(idx()+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(idx()-1)}});
+  c.addEventListener('scroll',upd,{passive:true});upd();
+})();
+(function(){
+  var ls=[].slice.call(document.querySelectorAll('.links a[href^="#"]'));
+  if(!('IntersectionObserver' in window))return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){ls.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-40% 0px -55% 0px'});
+  ['toolkit','work','cad','explain','twins','projects','experience'].forEach(function(id){var s=document.getElementById(id);if(s)io.observe(s)});
+})();
+
+/* live CAD viewers */
+(function(){
+  if(typeof THREE==='undefined'||!THREE.GLTFLoader||!THREE.OrbitControls)return;
+  var viewers=[];
+  function mk(id,url,opt){
+    var cv=document.getElementById(id);if(!cv)return;var stage=cv.parentNode,ld=stage.querySelector('.loading');
+    var R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){if(ld)ld.textContent='3D NOT SUPPORTED';return}
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.01,100);cam.position.set(2.4,1.5,3.1);
+    sc.add(new THREE.HemisphereLight(0xdfeaff,0x0b1220,.95));
+    var d1=new THREE.DirectionalLight(0xffffff,1.1);d1.position.set(3,4,2);sc.add(d1);
+    var d2=new THREE.DirectionalLight(0x22d3ee,.7);d2.position.set(-3,1,-3);sc.add(d2);
+    var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.enableZoom=false;ctl.enablePan=false;ctl.autoRotate=!RM;ctl.autoRotateSpeed=opt.spin||1.2;
+    var holder=new THREE.Group();sc.add(holder);
+    var v={cv:cv,R:R,sc:sc,cam:cam,ctl:ctl,vis:false,tick:null};viewers.push(v);
+    fetch(url).then(function(r){return r.json()}).then(function(j){var bin=atob(j.d),u8=new Uint8Array(bin.length);for(var q=0;q<bin.length;q++)u8[q]=bin.charCodeAt(q);return new Promise(function(res,rej){new THREE.GLTFLoader().parse(u8.buffer,'',res,rej)})}).then(function(g){
+      var root=g.scene;var zup=new THREE.Group();zup.add(root);if(opt.zup)zup.rotation.x=-Math.PI/2;holder.add(zup);
+      if(opt.prep)opt.prep(root,v);
+      holder.updateMatrixWorld(true);var b=new THREE.Box3().setFromObject(holder),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());
+      var k=1.9/Math.max(s.x,s.y,s.z);holder.scale.setScalar(k);holder.position.copy(c.multiplyScalar(-k));
+      if(opt.after)v.tick=opt.after(root,zup,v);
+      if(ld)ld.remove();
+    }).catch(function(){if(ld)ld.textContent='MODEL FAILED TO LOAD'});
+    function size(){var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    size();if(window.ResizeObserver)new ResizeObserver(size).observe(stage);else addEventListener('resize',size);
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){v.vis=es[0].isIntersecting}).observe(stage);else v.vis=true;
+  }
+  function std(col,rough,met){return new THREE.MeshStandardMaterial({color:col,roughness:rough==null?.5:rough,metalness:met==null?.25:met,side:THREE.DoubleSide})}
+  function edges(m,col){var e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,28),new THREE.LineBasicMaterial({color:col||0x1ba7c0,transparent:true,opacity:.55}));m.add(e)}
+  function DRONE_AFTER(root,zup,v){v.cv.parentNode;root.parent.parent.updateMatrixWorld(true);var x2=document.getElementById('xpl2'),H=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y/root.getWorldScale(new THREE.Vector3()).y;
+    var off={battery:-.9,motor:-.5,frame:0,propA:.65,propB:.65,pcb:1.1,parts:1.1},N=[];
+    Object.keys(off).forEach(function(k){var o=root.getObjectByName(k);if(o)N.push({o:o,b:o.position.clone(),d:off[k]*H})});
+    return function(){var u=x2?x2.value/100:0;N.forEach(function(n){n.o.position.set(n.b.x,n.b.y+n.d*u,n.b.z)})}}
+  mk('cv-drone','cad/aeroduct65.json',{spin:1.6,after:DRONE_AFTER,prep:function(root){root.traverse(function(o){if(o.isMesh){[].concat(o.material).forEach(function(m){if(m.metalness!=null){m.metalness=Math.min(m.metalness,.35);m.roughness=Math.max(m.roughness,.45)}})}})}});
+  var RC={Box_enclosure:[0xbfd0e4,.16],Panel:[0x7d8ca3],Chassis:[0xc9d6e6],Standoffs:[0xaab9cc],Motor:[0x8497b2],Bearings:[0xf1f5fb],Rotor_Hub:[0xffffff],Rotor_Hinge:[0x2fc4de],Avionics:[0x9db2cc],Nozzles:[0xf1f5fb],Fasteners:[0xdbe6f5]};
+  var spinOn=true,sp=document.getElementById('rba-spin'),xr=document.getElementById('xpl');
+  if(sp)sp.addEventListener('click',function(){spinOn=!spinOn;sp.textContent=spinOn?'Pause':'Spin';sp.setAttribute('aria-pressed',spinOn)});
+  mk('cv-rba','cad/rba.json',{zup:true,spin:.7,
+    prep:function(root){root.traverse(function(o){if(o.isMesh){if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();var c=RC[o.name]||RC[o.parent&&o.parent.name]||[0x9db0c8];o.material=std(c[0],.45,.35);if(c[1]){o.material.transparent=true;o.material.opacity=c[1];o.material.depthWrite=false;if(o.name==='Box_enclosure')edges(o,0x8ea3bd)}else if(o.name!=='Bearings')edges(o,0x22d3ee)}})},
+    after:function(root,zup,v){v.cam.position.set(3.0,1.9,4.0);
+      var off={Box_enclosure:[0,0,.055],Nozzles:[0,0,.055],Panel:[0,0,-.04],Standoffs:[0,0,-.018],Motor:[0,0,-.04],Chassis:[0,0,0],Bearings:[0,0,.014],Fasteners:[0,0,.03],Rotor_Hub:[0,0,.04],Rotor_Hinge:[0,0,.065],Avionics:[0,.07,-.02]},N=[];
+      Object.keys(off).forEach(function(k){var o=root.getObjectByName(k);if(o)N.push({o:o,b:o.position.clone(),d:off[k]})});
+      var hub=root.getObjectByName('Rotor_Hub'),hin=root.getObjectByName('Rotor_Hinge'),ang=0,last=performance.now();
+      return function(now){var dt=Math.min((now-last)/1000,.1);last=now;var u=xr?xr.value/100:0;
+        N.forEach(function(n){n.o.position.set(n.b.x+n.d[0]*u,n.b.y+n.d[1]*u,n.b.z+n.d[2]*u)});
+        if(spinOn&&!RM)ang+=dt*.9;if(hub)hub.rotation.z=ang;if(hin)hin.rotation.z=ang}}});
+  var play=true,pb=document.getElementById('play'),dn=document.getElementById('dofnow'),dofs=[].slice.call(document.querySelectorAll('#dof span'));
+  pb.addEventListener('click',function(){play=!play;pb.textContent=play?'Pause':'Play';pb.setAttribute('aria-pressed',play)});
+  var labels=['X · ±16.8 mm','Y · ±9.3 mm','Z · ±16.8 mm','Yaw · ±30°','Tilt · ±45°'];
+  mk('cv-bracket','cad/bracket-5dof.json',{zup:true,spin:.6,
+    prep:function(root){var pc=[0x7f8fa6,0xb8c6d9,0xdbe6f5,0x22d3ee,0xe8eef7];['PART1','PART2','PART3','PART4','PART5'].forEach(function(n,k){var o=root.getObjectByName(n);if(o){o.traverse(function(m){if(m.isMesh){m.material=std(pc[k],.4,.45);edges(m,k===3?0xe8eef7:0x22d3ee)}})}})},
+    after:function(root){
+      var P=[1,2,3,4,5].map(function(n){return root.getObjectByName('PART'+n)});
+      if(P.some(function(p){return !p}))return null;
+      var g2=new THREE.Group(),g3=new THREE.Group(),yaw=new THREE.Group(),in4=new THREE.Group(),tilt=new THREE.Group(),in5=new THREE.Group();
+      var YP=new THREE.Vector3(0,.004,.105),TP=new THREE.Vector3(0,.007,.128);
+      var par=P[0].parent;par.add(g2);g2.add(P[1]);g2.add(g3);g3.add(P[2]);g3.add(yaw);
+      yaw.position.copy(YP);yaw.add(in4);in4.position.copy(YP).negate();in4.add(P[3]);in4.add(tilt);
+      tilt.position.copy(TP);tilt.add(in5);in5.position.copy(TP).negate();in5.add(P[4]);
+      var phase=-1,acc=0,last=performance.now();
+      return function(now){
+        if(play)acc+=Math.min(now-last,100);last=now;var T=3200,p=Math.floor(acc/T)%5,u=(acc%T)/T,w=Math.sin(u*Math.PI*2);
+        if(p!==phase){phase=p;dn.textContent=labels[p];dofs.forEach(function(d,k){d.classList.toggle('on',k===p)})}
+        var X=0,Y=0,Z=0,Yw=0,Ti=0;
+        if(p===0)X=w*.0168;if(p===1)Y=w*.0093;if(p===2)Z=w*.0168;if(p===3)Yw=w*Math.PI/6;if(p===4)Ti=w*Math.PI/4;
+        g2.position.set(X,Y,0);g3.position.set(0,0,Z);yaw.rotation.z=Yw;tilt.rotation.x=Ti;
+      }
+    }});
+  function loop(now){requestAnimationFrame(loop);viewers.forEach(function(v){if(!v.vis)return;if(v.tick)v.tick(now);v.ctl.update();v.R.render(v.sc,v.cam)})}
+  requestAnimationFrame(loop);
+})();
+
+/* hero: one point cloud that morphs between four of my own subjects as you scroll */
+(function(){
+  if(typeof THREE==='undefined')return;
+  var cv=document.getElementById('gl'),cap=document.getElementById('morphcap'),R;
+  try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){cv.style.display='none';return}
+  R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));R.setClearColor(0x000000,0);
+  var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,100),N=9000,TAU=Math.PI*2;
+  function rnd(a,b){return a+Math.random()*(b-a)}
+  function sph(r){var y=rnd(-1,1),a=rnd(0,TAU),q=Math.sqrt(1-y*y);return[Math.cos(a)*q*r,y*r,Math.sin(a)*q*r]}
+  function build(fn){var a=new Float32Array(N*3);for(var i=0;i<N;i++){var p=fn(i);a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2]}return a}
+  function boxSurf(cx,cy,cz,w,h,d){var a=[h*d,w*d,w*h],s=a[0]+a[1]+a[2],r=Math.random()*s,ax=r<a[0]?0:r<a[0]+a[1]?1:2,sg=Math.random()<.5?-.5:.5,u=rnd(-.5,.5),v=rnd(-.5,.5);
+    return ax===0?[cx+sg*w,cy+u*h,cz+v*d]:ax===1?[cx+u*w,cy+sg*h,cz+v*d]:[cx+u*w,cy+v*h,cz+sg*d]}
+  function cubeEdge(c,h){var e=(Math.random()*12)|0,t=rnd(-h,h),ax=e%3,sa=(e&4)?h:-h,sb=(e&8)?h:-h,p=[0,0,0],o=[(ax+1)%3,(ax+2)%3];p[ax]=t;p[o[0]]=sa;p[o[1]]=sb;return[p[0]+c[0],p[1]+c[1],p[2]+c[2]]}
+  function prof(a){var w=Math.sin(a*16);return 2.5+.5*Math.max(0,Math.min(1,w*3+.5))}
+  var SH=[
+    /* 0 gear: mechanical design */
+    build(function(){var k=Math.random(),a=rnd(0,TAU),z=(Math.random()<.5?-.5:.5)*.7;
+      if(k<.5){for(var g=0;g<8;g++){var r=rnd(.8,prof(a)),x=Math.cos(a)*r,y=Math.sin(a)*r,hole=false;for(var h=0;h<5;h++){var ha=h*TAU/5,dx=x-Math.cos(ha)*1.7,dy=y-Math.sin(ha)*1.7;if(dx*dx+dy*dy<.2)hole=true}
+        if(!hole)return[x,y,z];a=rnd(0,TAU)}return[Math.cos(a)*1.2,Math.sin(a)*1.2,z]}
+      if(k<.78){var r2=prof(a);return[Math.cos(a)*r2,Math.sin(a)*r2,rnd(-.35,.35)]}
+      if(k<.9)return[Math.cos(a)*.8,Math.sin(a)*.8,rnd(-.35,.35)];
+      var ha2=((Math.random()*5)|0)*TAU/5,b=rnd(0,TAU);return[Math.cos(ha2)*1.7+Math.cos(b)*.45,Math.sin(ha2)*1.7+Math.sin(b)*.45,rnd(-.35,.35)]}),
+    /* 2 quadcopter: AeroDuct 65 */
+    build(function(){var k=Math.random(),sx=Math.random()<.5?-1:1,sz=Math.random()<.5?-1:1,cx=sx*1.95,cz=sz*1.95;
+      if(k<.4){var a=rnd(0,TAU),r=1.1+rnd(-.05,.05);return[cx+Math.cos(a)*r,rnd(-.18,.18),cz+Math.sin(a)*r]}
+      if(k<.58){var a2=rnd(0,TAU),r2=Math.sqrt(Math.random())*.95;return[cx+Math.cos(a2)*r2,.05,cz+Math.sin(a2)*r2]}
+      if(k<.78){var t=rnd(.2,.62);return[cx*t,rnd(-.06,.06),cz*t]}
+      return boxSurf(0,0,0,1.1,.45,1.1)}),
+    /* 3 orbit: space systems */
+    build(function(){var k=Math.random();
+      if(k<.36)return sph(1.7);
+      if(k<.52){var a=rnd(0,TAU);return[Math.cos(a)*3,Math.sin(a)*3*Math.sin(.45)+rnd(-.03,.03),Math.sin(a)*3*Math.cos(.45)]}
+      if(k<.66){var b=rnd(0,TAU);return[Math.cos(b)*3.5*Math.cos(1.1)+rnd(-.03,.03),Math.sin(b)*3.5,Math.cos(b)*0+Math.cos(b)*3.5*Math.sin(1.1)]}
+      if(k<.74){var m=sph(.4);return[m[0]+3.6,m[1]+1.2,m[2]]}
+      if(k<.82){var q=boxSurf(0,0,0,.45,.18,.28);return[q[0]+2.1,q[1]+1.55,q[2]+1.4]}
+      var d=sph(rnd(4,6.2));return d})
+  ];
+  var TILT=[.2,.75,.3],ORDER=[['top',0],['toolkit',0],['work',0],['engine',0],['cad',1],['explain',2],['twins',2],['projects',0],['experience',0],['about',0],['next',2]];
+  var cur=new Float32Array(SH[0]),R2=new Float32Array(N);for(var i=0;i<N;i++){R2[i]=Math.random();var q=sph(rnd(6,14));cur[i*3]=q[0];cur[i*3+1]=q[1];cur[i*3+2]=q[2]}
+  var g=new THREE.BufferGeometry(),pa=new THREE.BufferAttribute(cur,3);pa.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',pa);g.setAttribute('aR',new THREE.BufferAttribute(R2,1));
+  var U={uPx:{value:R.getPixelRatio()},uO:{value:1}};
+  var pm=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:'attribute float aR;uniform float uPx;varying float vR;void main(){vR=aR;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=(1.5+aR*1.9)*uPx*(24./-mv.z);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform float uO;varying float vR;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,.0,d);vec3 c=mix(vec3(.13,.83,.93),vec3(.91,.93,.97),vR*vR*.55);gl_FragColor=vec4(c,a*.8*uO);}'});
+  var grp=new THREE.Group();grp.add(new THREE.Points(g,pm));scene.add(grp);
+  var mx=0,my=0,sx=0,sy=0,tilt=.2,idx=-1,t0=performance.now(),last=t0,vis=true,spin=0;
+  addEventListener('pointermove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+  function size(){var w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();U.uPx.value=R.getPixelRatio()}
+  size();addEventListener('resize',size);document.addEventListener('visibilitychange',function(){vis=!document.hidden});
+  function which(){var y=innerHeight*.5,r=0;for(var i=0;i<ORDER.length;i++){var e=document.getElementById(ORDER[i][0]);if(e&&e.getBoundingClientRect().top<y)r=ORDER[i][1]}return r}
+  function frame(now){
+    requestAnimationFrame(frame);if(!vis)return;
+    var dt=Math.min((now-last)/1000,.1);last=now;var t=(now-t0)/1000,narrow=innerWidth<760;
+    var w=which();if(w!==idx)idx=w;
+    var T=SH[idx];
+    for(var i=0;i<N;i++){var k=(RM?1:.03+R2[i]*.07),j=i*3;cur[j]+=(T[j]-cur[j])*k;cur[j+1]+=(T[j+1]-cur[j+1])*k;cur[j+2]+=(T[j+2]-cur[j+2])*k}
+    pa.needsUpdate=true;
+    sx+=(mx-sx)*.05;sy+=(my-sy)*.05;tilt+=(TILT[idx]-tilt)*.04;
+    if(!RM)spin+=dt*.22;
+    grp.rotation.y=-.5+spin+sx*.6;grp.rotation.x=tilt+sy*.25;
+    var sc=narrow?.7:.92;grp.scale.setScalar(sc);
+    grp.position.set(narrow?0:3.9,narrow?2.6:-.2+Math.sin(t*.5)*.05,0);
+    U.uO.value=narrow?.3:1;
+    cam.position.set(0,0,13.5);cam.lookAt(0,0,0);
+    R.render(scene,cam);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* explainers: mesh detail and beta-angle orbit */
+(function(){
+  if(typeof THREE==='undefined'||!THREE.OrbitControls)return;
+  var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,items=[],LIT=0xe8eef7;
+  function mini(id,cam0){
+    var cv=document.getElementById(id);if(!cv)return null;var st=cv.parentNode,R;
+    try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){var l=st.querySelector('.loading');if(l)l.textContent='3D NOT SUPPORTED';return null}
+    R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+    var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.05,100);cam.position.set(cam0[0],cam0[1],cam0[2]);
+    var ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.enableZoom=false;ctl.enablePan=false;
+    var it={R:R,sc:sc,cam:cam,ctl:ctl,vis:false,tick:null};items.push(it);var ld=st.querySelector('.loading');if(ld)ld.remove();
+    function size(){var w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+    size();if(window.ResizeObserver)new ResizeObserver(size).observe(st);else addEventListener('resize',size);
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){it.vis=es[0].isIntersecting}).observe(st);else it.vis=true;
+    return it;
+  }
+  /* 1. detail slider on a torus knot */
+  var a=mini('cv-lod',[0,.25,3.5]);
+  if(a){
+    var sl=document.getElementById('lod'),tx=document.getElementById('lodtxt'),sz=document.getElementById('lodsz');
+    var wire=new THREE.MeshBasicMaterial({color:0x22d3ee,wireframe:true,transparent:true,opacity:.75});
+    var fill=new THREE.MeshBasicMaterial({color:0x070A10,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+    var grp=new THREE.Group(),mw=new THREE.Mesh(new THREE.BufferGeometry(),wire),mf=new THREE.Mesh(new THREE.BufferGeometry(),fill);grp.add(mf);grp.add(mw);grp.scale.setScalar(.8);a.sc.add(grp);
+    var MAXT=2*224*24,cur='',manual=0,t0=performance.now();
+    function setP(p){var tub=Math.round(8+Math.pow(p/100,1.6)*216),rad=Math.round(3+p/100*21),k=tub+'x'+rad;if(k===cur)return;cur=k;
+      var g=new THREE.TorusKnotGeometry(.62,.19,tub,rad,2,3);mw.geometry.dispose();mf.geometry.dispose();mw.geometry=g;mf.geometry=g;
+      var tr=2*tub*rad,gb=4.5*tr/MAXT;tx.textContent=tr.toLocaleString('en-US')+' triangles';sz.textContent=gb>=1?gb.toFixed(1)+' GB':Math.round(gb*1000)+' MB'}
+    sl.addEventListener('input',function(){manual=performance.now()});
+    setP(100);
+    a.tick=function(now){var t=(now-t0)/1000;if(!RM&&now-manual>5000)sl.value=Math.round(52+48*Math.cos(t*.45));setP(+sl.value);if(!RM)grp.rotation.y=t*.35;grp.rotation.x=.35};
+  }
+  /* 2. orbit and beta angle */
+  var b=mini('cv-orbit',[3.4,1.9,4.5]);
+  if(b){
+    var Re=6371,h=800,rr=(Re+h)/Re,bs=document.getElementById('beta'),bv=document.getElementById('betav'),el=document.getElementById('ecl'),b90=document.getElementById('b90');
+    b.sc.add(new THREE.AmbientLight(0x6f86a6,.55));var sun=new THREE.DirectionalLight(0xffffff,1.25);sun.position.set(5,0,0);b.sc.add(sun);
+    var earth=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.MeshLambertMaterial({color:0x10283a}));b.sc.add(earth);
+    var ew=new THREE.Mesh(new THREE.SphereGeometry(1.004,24,16),new THREE.MeshBasicMaterial({color:0x22d3ee,wireframe:true,transparent:true,opacity:.16}));b.sc.add(ew);
+    var cyl=new THREE.CylinderGeometry(1,1,3.2,32,1,true);cyl.rotateZ(Math.PI/2);cyl.translate(-1.6,0,0);
+    b.sc.add(new THREE.Mesh(cyl,new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false})));
+    var sl2=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(1.3,0,0),new THREE.Vector3(3.2,0,0)]),new THREE.LineBasicMaterial({color:0xe8eef7,transparent:true,opacity:.7}));b.sc.add(sl2);
+    var sb=new THREE.Mesh(new THREE.SphereGeometry(.1,16,12),new THREE.MeshBasicMaterial({color:0xe8eef7}));sb.position.set(3.3,0,0);b.sc.add(sb);
+    var pts=[];for(var i=0;i<=128;i++){var q=i/128*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(q)*rr,Math.sin(q)*rr,0))}
+    var ring=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x22d3ee,transparent:true,opacity:.8}));b.sc.add(ring);
+    var sat=new THREE.Group(),smat=new THREE.MeshStandardMaterial({color:0xe8eef7,roughness:.5,metalness:.4,emissive:0x000000});
+    sat.add(new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.07),smat));
+    [-1,1].forEach(function(s){var p=new THREE.Mesh(new THREE.BoxGeometry(.2,.005,.08),new THREE.MeshStandardMaterial({color:0x22d3ee,roughness:.4,metalness:.5}));p.position.x=s*.14;sat.add(p)});b.sc.add(sat);
+    var th=0,last=performance.now(),beta=0;
+    function setBeta(){beta=(+bs.value)*Math.PI/180;bv.textContent=bs.value+'°';
+      var n=new THREE.Vector3(Math.sin(beta),Math.cos(beta),0),u=new THREE.Vector3(0,0,1),v=new THREE.Vector3().crossVectors(n,u);
+      var m=new THREE.Matrix4().makeBasis(u,v,n);ring.quaternion.setFromRotationMatrix(m);ring.userData={u:u,v:v};
+      var bsx=Math.asin(Re/(Re+h)),f=0;if(beta<bsx)f=Math.acos(Math.sqrt(h*h+2*Re*h)/((Re+h)*Math.cos(beta)))/Math.PI;
+      var T=2*Math.PI*Math.sqrt(Math.pow(Re+h,3)/398600.4)/60;
+      el.textContent=f>0?'Eclipse '+(f*100).toFixed(0)+'% · '+(f*T).toFixed(0)+' min per orbit':'No eclipse · full sun'}
+    bs.addEventListener('input',setBeta);b90.addEventListener('click',function(){bs.value=90;setBeta()});setBeta();
+    b.tick=function(now){var dt=Math.min((now-last)/1000,.1);last=now;if(!RM)th+=dt*.7;var u=ring.userData.u,v=ring.userData.v;
+      var p=new THREE.Vector3().addScaledVector(u,Math.cos(th)*rr).addScaledVector(v,Math.sin(th)*rr);sat.position.copy(p);sat.lookAt(0,0,0);
+      var perp=Math.sqrt(Math.max(0,p.lengthSq()-p.x*p.x)),dark=p.x<0&&perp<1;smat.color.setHex(dark?0x35506a:LIT)}
+  }  /* 4. thermal coating explorer */
+  var ht=mini('cv-heat',[2.7,1.7,3.6]);
+  if(ht){
+    var COAT=[['AZ-93 white paint',39.9],['Optical solar reflector',40.4],['Black paint',46.6],['Bare aluminium',52.6]],ci=0,pw=document.getElementById('pw'),pv=document.getElementById('pwv'),te=document.getElementById('heatt'),tn=document.getElementById('heatn');
+    ht.sc.add(new THREE.AmbientLight(0x8da0bd,.8));var dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(-3,2,2);ht.sc.add(dl);
+    var bm=new THREE.MeshStandardMaterial({color:0x22d3ee,roughness:.55,metalness:.3,emissive:0x000000}),bx=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,1.3),bm);ht.sc.add(bx);
+    bx.add(new THREE.LineSegments(new THREE.EdgesGeometry(bx.geometry),new THREE.LineBasicMaterial({color:0xe8eef7,transparent:true,opacity:.6})));
+    var rays=new THREE.Group();for(var q=0;q<5;q++){var l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-3.6,(q-2)*.34,0),new THREE.Vector3(-1.1,(q-2)*.34,0)]),new THREE.LineBasicMaterial({color:0xe8eef7,transparent:true,opacity:.5}));rays.add(l)}ht.sc.add(rays);
+    var sunM=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),new THREE.MeshBasicMaterial({color:0xe8eef7}));sunM.position.set(-3.8,0,0);ht.sc.add(sunM);
+    var cold=new THREE.Color(0x22d3ee),mid=new THREE.Color(0xe8eef7),hot=new THREE.Color(0xf59e0b),tmp=new THREE.Color(),Tc=39.9,Tt=39.9;
+    function setT(){Tt=COAT[ci][1]+3.35*(pw.value/10);pv.textContent=(pw.value/10).toFixed(1)+' W';tn.textContent=COAT[ci][0]}
+    [].forEach.call(document.querySelectorAll('#coats .opt'),function(b){b.addEventListener('click',function(){ci=+b.dataset.i;[].forEach.call(document.querySelectorAll('#coats .opt'),function(x){x.classList.toggle('on',x===b)});setT()})});
+    pw.addEventListener('input',setT);setT();
+    ht.tick=function(){Tc+=(Tt-Tc)*.12;var f=Math.max(0,Math.min(1,(Tc-38)/(75-38)));if(f<.45)tmp.copy(cold).lerp(mid,f/.45);else tmp.copy(mid).lerp(hot,(f-.45)/.55);bm.color.copy(tmp);bm.emissive.copy(tmp).multiplyScalar(.28*f);te.textContent=Tc.toFixed(1)+' °C';bx.rotation.y+=RM?0:.004}
+  }
+  function loop(now){requestAnimationFrame(loop);items.forEach(function(it){if(!it.vis)return;if(it.tick)it.tick(now);it.ctl.update();it.R.render(it.sc,it.cam)})}
+  requestAnimationFrame(loop);
+})();
+</script>
+
+
+
+</body></html>
