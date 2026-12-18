@@ -1,0 +1,1063 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CDC Digital Twin | Tejas Bagde</title>
+<meta name="description" content="Interactive 3D digital twin of a truck-parts distribution center: stock, putaway, flow and VOR rescue. Illustrative data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: header + KPI strip, toolbar above a large 3D stage (minimap, nav pad, legend overlaid), tabbed side panel, then flow board and decision engine. */
+:root {
+  --bg:#eceff2; --sf:#fbfbfa; --sf2:#f1f3f5; --ink:#14181d; --ink2:#4a525b; --ink3:#6b737c; --line:#d5d9de;
+  --stage:#cfd8e0; --floor:#c3cad1; --acc:#2a78d6; --acc-ink:#ffffff; --ok:#1a9a6b; --low:#d93f3e; --over:#c98500;
+  --c0:#2a78d6; --c1:#e0602a; --c2:#1a9a6b; --c3:#b07a00; --c4:#8a52c8;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif; --font-body:"Barlow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#0f1215; --sf:#171b1f; --sf2:#1e2328; --ink:#eceef0; --ink2:#b4bbc2; --ink3:#8d959d; --line:#2b3137;
+    --stage:#0b0e11; --floor:#20262b; --acc:#4a93ea; --acc-ink:#0b0e11; --ok:#2ec08b; --low:#ef6a69; --over:#f0b429;
+    --c0:#4a93ea; --c1:#f0793f; --c2:#2ec08b; --c3:#e0a526; --c4:#a679dd; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#0f1215; --sf:#171b1f; --sf2:#1e2328; --ink:#eceef0; --ink2:#b4bbc2; --ink3:#8d959d; --line:#2b3137;
+  --stage:#0b0e11; --floor:#20262b; --acc:#4a93ea; --acc-ink:#0b0e11; --ok:#2ec08b; --low:#ef6a69; --over:#f0b429;
+  --c0:#4a93ea; --c1:#f0793f; --c2:#2ec08b; --c3:#e0a526; --c4:#a679dd; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-body);
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; margin: 0; }
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; line-height: 1.05; letter-spacing: .01em; }
+h2 { font-size: .95rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); margin-bottom: 8px; font-weight: 700; }
+.top { display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; align-items: flex-end; }
+.sub { color: var(--ink2); margin: 3px 0 0; max-width: 70ch; }
+.simbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.live { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink2); border: 1px solid var(--line); background: var(--sf); padding: 5px 12px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.live.paused i { background: var(--over); }
+@media (prefers-reduced-motion: no-preference) { .live:not(.paused) i { animation: pulse 1.6s infinite; } @keyframes pulse { 50% { opacity: .25; } } }
+button, input, select { font: inherit; color: var(--ink); }
+.btn { background: var(--sf); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 34px; line-height: 1.2; }
+.btn:hover { border-color: var(--ink3); }
+.btn:focus-visible, .chip:focus-visible, input:focus-visible, select:focus-visible, canvas:focus-visible, .tab:focus-visible, .np button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.btn[aria-pressed="true"], .chip[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.k { background: var(--sf); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.k b { display: block; font-family: var(--font-display); font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.k span { font-size: 12px; color: var(--ink2); }
+.bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.bar > div { height: 100%; background: var(--acc); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: var(--sf); border: 1px solid var(--line); border-radius: 10px 10px 0 0; border-bottom: 0; padding: 8px 10px; }
+.grp { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.grp > label, .grp > .gl { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink3); font-weight: 600; white-space: nowrap; }
+.chips { display: flex; gap: 4px; overflow-x: auto; max-width: 100%; scrollbar-width: thin; padding-bottom: 2px; }
+.chip { background: var(--sf2); border: 1px solid var(--line); border-radius: 99px; padding: 4px 11px; cursor: pointer; font-size: 13px; white-space: nowrap; min-height: 30px; }
+.chip:hover { border-color: var(--ink3); }
+.chip kbd { font: 600 10px var(--font-body); opacity: .6; margin-left: 5px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { background: var(--sf2); border: 0; border-right: 1px solid var(--line); padding: 6px 11px; cursor: pointer; font-size: 13px; min-height: 32px; }
+.seg button:last-child { border-right: 0; }
+input[type=search], select { background: var(--sf2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 34px; }
+input[type=search] { width: 210px; max-width: 100%; }
+.view { position: relative; background: var(--stage); border: 1px solid var(--line); border-radius: 0 0 10px 10px; overflow: hidden; height: clamp(520px, 74vh, 800px); }
+canvas#gl { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas#gl:active { cursor: grabbing; }
+.ov { position: absolute; background: color-mix(in srgb, var(--sf) 92%, transparent); border: 1px solid var(--line); border-radius: 10px; }
+.hud { left: 10px; top: 10px; padding: 6px 10px; font-size: 12px; color: var(--ink2); display: flex; gap: 10px; align-items: center; max-width: calc(100% - 20px); flex-wrap: wrap; }
+.hud b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.mini { left: 10px; bottom: 10px; padding: 4px; line-height: 0; }
+.mini canvas { width: 210px; height: 118px; display: block; cursor: crosshair; border-radius: 6px; touch-action: none; }
+.mini .mt { position: absolute; left: 8px; top: 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); font-weight: 600; pointer-events: none; }
+.np { right: 10px; bottom: 10px; padding: 6px; display: grid; grid-template-columns: repeat(4, 34px); gap: 4px; }
+.np button { width: 34px; height: 34px; background: var(--sf2); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
+.np button:hover { border-color: var(--ink3); }
+.np .gap { visibility: hidden; }
+.leg { right: 10px; top: 10px; padding: 5px 9px; display: flex; gap: 4px 12px; font-size: 12px; flex-wrap: wrap; max-width: min(420px, calc(100% - 20px)); justify-content: flex-end; }
+.leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.helpbtn { right: 10px; top: 54px; width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center; cursor: pointer; font-weight: 700; padding: 0; color: var(--ink); }
+.help { right: 10px; top: 94px; padding: 12px 14px; width: min(330px, calc(100% - 20px)); font-size: 13px; z-index: 5; }
+.help dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.help dt { font-weight: 600; white-space: nowrap; } .help dd { margin: 0; color: var(--ink2); }
+.tip { position: absolute; pointer-events: none; background: var(--sf); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; z-index: 4; }
+.side { background: var(--sf); border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: flex; flex-direction: column; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tab { flex: 1; background: transparent; border: 0; border-bottom: 3px solid transparent; padding: 10px 6px 8px; cursor: pointer; font-weight: 600; color: var(--ink2); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--acc); }
+.pane[hidden] { display: none; }
+.pane { padding: 12px; display: flex; flex-direction: column; gap: 14px; max-height: clamp(460px, 68vh, 740px); overflow-y: auto; }
+.pn { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.row span:first-child { color: var(--ink2); }
+.st { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff; }
+.chipsw { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.chipsw .chip { padding: 2px 8px; font-size: 12px; min-height: 26px; }
+.zone { display: grid; grid-template-columns: 110px 1fr 40px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+#log { margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink2); }
+#log li { padding: 5px 0; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 52px 1fr; gap: 8px; }
+#log time { color: var(--ink3); font-variant-numeric: tabular-nums; }
+.fsf { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; font-size: 13px; margin-bottom: 10px; }
+.fsf label { color: var(--ink2); }
+input[type=number] { background: var(--sf2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 34px; width: 100%; }
+.verdict { padding: 10px; border-radius: 8px; margin: 10px 0; font-weight: 600; border: 1px solid var(--line); }
+.verdict.ok { background: color-mix(in srgb, var(--ok) 14%, var(--sf)); border-color: var(--ok); }
+.verdict.bad { background: color-mix(in srgb, var(--low) 14%, var(--sf)); border-color: var(--low); }
+.fsl { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.fsl i { font-style: normal; background: var(--ok); color: #fff; border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.fsl small { color: var(--ink2); }
+.vor { padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; background: var(--sf2); }
+.vor small { display: block; color: var(--ink2); margin-top: 2px; }
+.vor .btn { margin-top: 8px; width: 100%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.panel { background: var(--sf); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.fr { display: grid; grid-template-columns: 92px 1fr 130px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.dc { display: flex; gap: 10px; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.dc small { display: block; color: var(--ink2); }
+.dc .btn { flex: none; }
+.note { font-size: 12px; color: var(--ink3); margin: 0; }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink2); }
+@media (max-width: 1060px) { .main { grid-template-columns: minmax(0, 1fr); } .pane { max-height: none; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .mini canvas { width: 150px; height: 84px; } .np { grid-template-columns: repeat(4, 30px); } .np button { width: 30px; height: 30px; } .view { height: 62vh; } .fr { grid-template-columns: 80px 1fr; } .fr > span { grid-column: 1 / -1; } .zone { grid-template-columns: 90px 1fr 36px; } }
+</style>
+
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Central Distribution Center · Digital Twin</h1>
+      <p class="sub">Byhalia, MS truck-parts hub. Follow a part from inbound truck to putaway, pick and outbound, and rescue stranded trucks (VOR) from the same model.</p>
+    </div>
+    <div class="simbar">
+      <div class="grp"><label for="q">Find part</label><input type="search" id="q" list="pl" placeholder="PN-30102 or ECU" autocomplete="off"><datalist id="pl"></datalist><button class="btn" id="clr" title="Clear selection (Esc)">Clear</button></div>
+      <span class="live" id="live"><i></i><span id="clock">--:--:--</span></span>
+      <div class="seg" role="group" aria-label="Simulation speed">
+        <button id="sPause" aria-pressed="false" title="Pause or resume (Space)">Pause</button>
+        <button data-sp="1" aria-pressed="false">1×</button>
+        <button data-sp="2" aria-pressed="true">2×</button>
+        <button data-sp="4" aria-pressed="false">4×</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+  <div class="main">
+    <div>
+      <div class="toolbar" role="toolbar" aria-label="3D view controls">
+        <div class="grp"><span class="gl">Go to</span><div class="chips" id="presets"></div></div>
+        <div class="grp"><span class="gl">Color</span>
+          <div class="seg" role="group" aria-label="Color pallets by">
+            <button data-m="status" aria-pressed="true">Stock</button><button data-m="cat" aria-pressed="false">Category</button><button data-m="move" aria-pressed="false">Movement</button><button data-m="flow" aria-pressed="false">Flow</button>
+          </div></div>
+        <div class="grp"><span class="gl">Layers</span>
+          <button class="btn" id="tFloor" aria-pressed="false">Heatmap</button><button class="btn" id="tRoof" aria-pressed="false">Roof</button><button class="btn" id="tSigns" aria-pressed="true">Signs</button></div>
+        <div class="grp"><label for="follow">Follow</label><select id="follow" aria-label="Follow a vehicle"><option value="">Free camera</option></select></div>
+      </div>
+      <div class="view" id="view">
+        <canvas id="gl" tabindex="0" aria-label="3D model of the distribution center. Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom, arrow keys to move, click a pallet for details."></canvas>
+        <div class="ov hud" id="hud"><span>Camera <b id="camTxt">Overview</b></span><span id="hudSel"></span></div>
+        <div class="ov leg" id="leg"></div>
+        <button class="ov helpbtn" id="helpBtn" aria-expanded="false" aria-controls="help" title="Navigation help">?</button>
+        <div class="ov help" id="help" hidden>
+          <dl>
+            <dt>Orbit</dt><dd>Drag, or Q / E</dd>
+            <dt>Pan</dt><dd>Right-drag, Shift-drag, or W A S D</dd>
+            <dt>Zoom</dt><dd>Scroll, pinch, or + / −</dd>
+            <dt>Tilt</dt><dd>Drag up or down, or R / F</dd>
+            <dt>Focus</dt><dd>Double-click a spot</dd>
+            <dt>Views</dt><dd>Keys 1 to 9</dd>
+            <dt>Pause</dt><dd>Space</dd>
+            <dt>Reset</dt><dd>Home or 0, Esc clears</dd>
+            <dt>Minimap</dt><dd>Click or drag to move</dd>
+          </dl>
+        </div>
+        <div class="ov mini" id="miniWrap"><canvas id="mini" width="420" height="236" aria-label="Minimap. Click to move the camera."></canvas><span class="mt">Plan</span></div>
+        <div class="ov np" id="np" role="group" aria-label="Camera buttons">
+          <button data-n="rotl" title="Rotate left (Q)" aria-label="Rotate left">⟲</button><button data-n="up" title="Pan forward (W)" aria-label="Pan forward">▲</button><button data-n="rotr" title="Rotate right (E)" aria-label="Rotate right">⟳</button><button data-n="zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button data-n="left" title="Pan left (A)" aria-label="Pan left">◀</button><button data-n="home" title="Reset view (Home)" aria-label="Reset view">⌂</button><button data-n="right" title="Pan right (D)" aria-label="Pan right">▶</button><button data-n="zout" title="Zoom out (−)" aria-label="Zoom out">−</button>
+          <button data-n="tiltu" title="Tilt up (R)" aria-label="Tilt up">⤒</button><button data-n="down" title="Pan back (S)" aria-label="Pan back">▼</button><button data-n="tiltd" title="Tilt down (F)" aria-label="Tilt down">⤓</button><span class="gap"></span>
+        </div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="tabs" role="tablist" aria-label="Details panels">
+        <button class="tab" role="tab" id="t-det" aria-selected="true" aria-controls="p-det" data-tab="det">Details</button>
+        <button class="tab" role="tab" id="t-fs" aria-selected="false" aria-controls="p-fs" data-tab="fs">Free space</button>
+        <button class="tab" role="tab" id="t-vor" aria-selected="false" aria-controls="p-vor" data-tab="vor">VOR rescue</button>
+        <button class="tab" role="tab" id="t-act" aria-selected="false" aria-controls="p-act" data-tab="act">Activity</button>
+      </div>
+      <div class="pane" role="tabpanel" id="p-det" aria-labelledby="t-det">
+        <div id="card"></div>
+        <div><h2>Zone utilization</h2><div id="zones"></div></div>
+      </div>
+      <div class="pane" role="tabpanel" id="p-fs" aria-labelledby="t-fs" hidden>
+        <div><h2>Put-away finder</h2>
+          <div class="fsf"><label for="fsPart">Part</label><select id="fsPart"></select><label for="fsQty">Incoming units</label><input type="number" id="fsQty" min="1" max="5000" value="60"></div>
+          <div id="fsOut"></div></div>
+      </div>
+      <div class="pane" role="tabpanel" id="p-vor" aria-labelledby="t-vor" hidden>
+        <div><h2>Trucks waiting on parts</h2><div id="vor"></div></div>
+      </div>
+      <div class="pane" role="tabpanel" id="p-act" aria-labelledby="t-act" hidden>
+        <div><h2>Live activity</h2><ul id="log"></ul></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="two">
+    <div class="panel"><h2>Flow board · incoming and outgoing</h2><div id="flow"></div></div>
+    <div class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center">Decision engine <button class="btn" id="auto" aria-pressed="false" style="text-transform:none;letter-spacing:0">Autopilot</button></h2><div id="dec"></div></div>
+  </div>
+  <p class="note">Layout follows a real parts CDC: numbered dock wall, selective pallet racking in a high bay, heavy-component racking, bin shelving for small parts, conveyor, pack and wrap stations, charging bay, workshop, WMS control room and a gated yard. Figures are illustrative. In production the scene binds to WMS and ERP feeds.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+/* ================= DATA, FLOW AND DECISION LOGIC ================= */
+const $ = id => document.getElementById(id);
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const fmt = n => Math.round(n).toLocaleString("en-US");
+let seed = 11; const rnd = () => { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; };
+const CATS = ["Brakes", "Engine", "Electrical", "Cab", "Chassis"];
+const K = 3; /* scale pallets per part so the racks look stocked */
+/* pn, name, category, supplier, units per pallet, pallets, min pallets, max pallets, picks/week, zone */
+const RAW = [["PN-10421","Brake caliper assy",0,"Varnor Brakes",40,12,5,14,180,"H"],["PN-10433","Brake disc 430 mm",0,"Varnor Brakes",30,9,4,12,140,"H"],
+["PN-20118","Fuel injector",1,"Kessler Diesel",120,6,5,9,90,"B"],["PN-20145","Turbocharger",1,"Kessler Diesel",12,4,3,8,35,"E"],["PN-20290","Oil filter",1,"ClearFlow",400,14,5,12,260,"B"],
+["PN-60010","Air filter",1,"ClearFlow",200,7,3,9,120,"B"],["PN-60055","Radiator",1,"ThermoCore",10,6,2,6,30,"E"],["PN-60090","Coolant hose kit",1,"ThermoCore",150,5,3,8,50,"B"],
+["PN-30077","Wiring harness main",2,"Voltek",25,7,3,8,60,"B"],["PN-30102","ECU module",2,"Voltek",60,3,3,6,45,"B"],["PN-30155","Headlamp LED",2,"Lumina",48,10,3,7,30,"B"],
+["PN-40012","Door panel LH",3,"Cabworks",10,8,2,8,20,"H"],["PN-40013","Door panel RH",3,"Cabworks",10,8,2,8,20,"H"],["PN-40230","Windshield",3,"Cabworks",8,6,2,5,15,"H"],["PN-40310","Seat assembly",3,"Comfort Seating",6,11,3,7,25,"H"],
+["PN-50044","Leaf spring",4,"Ridgeline",16,9,4,10,55,"E"],["PN-50061","Shock absorber",4,"Ridgeline",60,10,4,11,110,"H"],["PN-50120","Wheel hub",4,"Ridgeline",24,7,3,8,70,"E"],["PN-50188","Axle shaft",4,"Drivetrain Co",8,5,4,7,40,"E"],["PN-60120","Clutch kit",4,"Drivetrain Co",20,5,3,7,65,"E"]];
+const parts = RAW.map((r, i) => ({ id: i, pn: r[0], name: r[1], cat: r[2], sup: r[3], unit: r[4], np: r[5] * K, minP: r[6] * K, maxP: r[7] * K, picks: r[8], zone: r[9] }));
+const KG = { "PN-10421": 6.5, "PN-10433": 14, "PN-20118": .6, "PN-20145": 11, "PN-20290": .5, "PN-60010": .4, "PN-60055": 9, "PN-60090": 1.2, "PN-30077": 3.5, "PN-30102": .8, "PN-30155": 2.4, "PN-40012": 11, "PN-40013": 11, "PN-40230": 16, "PN-40310": 22, "PN-50044": 18, "PN-50061": 4.5, "PN-50120": 8, "PN-50188": 20, "PN-60120": 14 };
+parts.forEach(p => p.kg = KG[p.pn] || 5);
+const LIM = { pallet: 400, heavy: 250, bin: 150 }, ZK = { H: "pallet", E: "heavy", B: "bin" };
+const slotCap = pt => { const lim = LIM[ZK[pt.zone]], byW = Math.floor(lim / pt.kg), byS = pt.unit; return { byS, byW, lim, n: Math.min(byS, byW), bind: byW < byS ? "weight" : "space" }; };
+const ZN = { H: "High-bay racks", E: "Heavy components", B: "Small-parts bins" };
+const MAINZ = -9; /* main cross lane, south of the racks */
+
+/* rows: back-to-back selective racking with 3 m aisles, bin shelving with 2 m aisles */
+const ROWS = [];
+function addRows(zone, kind, x0, pw, nb, lv, lh, lane, zs) {
+  zs.forEach((q, i) => ROWS.push({ zone, kind, n: zone + (i + 1), x0, pw, bays: nb, lv, lh, lane, z: q[0], face: q[1], az: q[2], D: q[3] }));
+}
+const RK = [[-21.05, 1, -19.0, 1.1], [-16.95, -1, -19.0, 1.1], [-15.75, 1, -13.7, 1.1], [-11.65, -1, -13.7, 1.1]];
+addRows("H", "pallet", -35.2, 1.35, 16, 4, 2.0, -12.2, RK);
+addRows("E", "heavy", -10.6, 1.5, 12, 3, 2.3, 8.8, RK);
+addRows("B", "bin", 11.5, 0.9, 14, 6, 0.42, 25.4, [[-21.3, 1, -20.0, 0.6], [-18.7, -1, -20.0, 0.6], [-18.05, 1, -16.75, 0.6]]);
+
+const hOf = (r, f) => r.kind == "bin" ? .16 + f * .2 : r.kind == "heavy" ? .8 + f * .85 : .65 + f * .7;
+const pal = [];
+Object.keys(ZN).forEach(zk => {
+  const q = []; parts.filter(p => p.zone == zk).forEach(p => { for (let k = 0; k < p.np; k++) q.push(p.id); });
+  const sl = []; ROWS.forEach((r, ri) => { if (r.zone == zk) for (let b = 0; b < r.bays; b++) for (let l = 0; l < r.lv; l++) sl.push([ri, b, l]); });
+  let sp = sl.length - q.length, qi = 0;
+  for (const s of sl) {
+    const r = ROWS[s[0]], f = .45 + rnd() * .55, e = qi >= q.length || (sp > 0 && rnd() < .25);
+    if (e && qi < q.length) sp--;
+    const pt = e ? null : parts[q[qi++]], bin = r.kind == "bin";
+    pal.push({ part: pt ? pt.id : -1, st: pt ? "full" : "empty", r: s[0], b: s[1], l: s[2], fill: pt ? f : 0, qty: pt ? Math.min(Math.round(pt.unit * f), Math.floor(LIM[r.kind] / pt.kg)) : 0,
+      x: r.x0 + (s[1] + .5) * r.pw, z: r.z, y: s[2] * r.lh + .14, w: r.pw * (bin ? .86 : .88), dp: bin ? .48 : r.D * .88, gh: bin ? .3 : r.lh - .5, h: hOf(r, f),
+      loc: r.n + "-" + String(s[1] + 1).padStart(2, "0") + "-" + (s[2] + 1) });
+  }
+});
+const CAP = pal.length;
+let gF1, gF2; let picksToday = 1264, mode = "status", selPart = null, selPal = null, selPals = null, log = [], simMin = 6 * 60 + 12, simSpeed = 2, paused = false;
+const clockStr = () => String(Math.floor(simMin / 60) % 24).padStart(2, "0") + ":" + String(simMin % 60).padStart(2, "0");
+function recompute() {
+  parts.forEach(p => { p.tot = 0; p.n = 0; });
+  pal.forEach(x => { if (x.st != "full") return; const p = parts[x.part]; p.tot += x.qty; p.n++; });
+  parts.forEach(p => { p.status = p.tot < p.minP * p.unit ? "low" : p.tot > p.maxP * p.unit ? "over" : "ok"; });
+}
+recompute();
+const bayMove = ROWS.map(r => Array(r.bays).fill(0));
+pal.forEach(x => { if (x.st == "full") bayMove[x.r][x.b] += parts[x.part].picks / parts[x.part].np; });
+const mvMax = Math.max(...parts.map(p => p.picks)), bmMax = Math.max(...bayMove.flat());
+const STL = { ok: "Healthy", low: "Below minimum", over: "Overstocked" }, stc = s => css("--" + s), catc = i => css("--c" + i);
+function heat(t) { const a = new THREE.Color(css("--acc")), b = new THREE.Color(css("--over")), c = new THREE.Color(css("--low")); return t < .5 ? a.clone().lerp(b, t * 2) : b.clone().lerp(c, (t - .5) * 2); }
+const VOR = [{ id: "VOR-4217", who: "Truck down · Dallas, TX", pns: ["PN-30102", "PN-30077", "PN-20118"], dock: 9, dn: 66, st: 0, n: 0 },
+  { id: "VOR-4218", who: "Truck down · Memphis, TN", pns: ["PN-10421", "PN-10433", "PN-50188"], dock: 15, dn: 67, st: 0, n: 0 },
+  { id: "VOR-4219", who: "Line stop · Greensboro plant", pns: ["PN-20145", "PN-60055", "PN-60090", "PN-20290"], dock: 21, dn: 68, st: 0, n: 0 }];
+
+/* flow board */
+const INX = [-27, -21, -15, -9], OUTX = [9, 15, 21, 27], FLOW = [], done = new Set();
+let shipped = 57, iseq = 7735, oseq = 9105, tickN = 0, auto = false;
+function mk(id, dir, who, pn, n, st, eta, lane, door) { const s = { id, dir, who, pn, n, st, eta, lane, door: door == null ? null : door, age: 0, slots: null, al: null }; FLOW.push(s); return s; }
+mk("IN-7731", "in", "Voltek", "PN-30102", 2, 0, 38, 0); mk("IN-7732", "in", "Drivetrain Co", "PN-50188", 3, 1, 0, 1); mk("IN-7733", "in", "ClearFlow", "PN-20290", 4, 2, 0, 2, 2);
+mk("IN-7734", "in", "Kessler Diesel", "PN-20118", 3, 3, 0, 3); mk("IN-7735", "in", "Varnor Brakes", "PN-10421", 2, 0, 95, 1);
+mk("OUT-9101", "out", "Dealer · Atlanta", "PN-10433", 40, 0, 0, 0); mk("OUT-9105", "out", "Dealer · Nashville", "PN-30155", 48, 0, 0, 1); mk("OUT-9102", "out", "Dealer · Houston", "PN-50061", 120, 2, 0, 2);
+mk("OUT-9103", "out", "Plant · Greensboro", "PN-60010", 150, 3, 0, 2, 2); mk("OUT-9104", "out", "Dealer · Dallas", "PN-40230", 6, 4, 180, 3);
+
+const dist = p => { const r = ROWS[p.r]; return Math.abs(p.x - r.lane) + Math.abs(r.az - MAINZ); };
+const zp = pt => parts.find(p => p.pn == pt);
+function alloc(sh) { const pt = zp(sh.pn); let need = sh.n; sh.al = [];
+  pal.map((p, i) => i).filter(i => pal[i].st == "full" && pal[i].part == pt.id && !pal[i].al).sort((a, b) => pal[a].qty - pal[b].qty).forEach(i => { if (need > 0) { pal[i].al = sh.id; sh.al.push(i); need -= pal[i].qty; } }); }
+function pickOut(sh) { let rem = sh.n; const first = (sh.al || [])[0]; (sh.al || []).forEach(i => { const p = pal[i], u = Math.min(p.qty, rem); rem -= u; p.qty -= u; p.al = null; if (p.qty <= 0) { Object.assign(p, { st: "empty", part: -1, qty: 0, fill: 0 }); slot(i); } }); picksToday++; if (first != null) animPick(sh, first); }
+function plan(sh) {
+  const pt = zp(sh.pn), rows = new Set(pal.filter(p => p.st != "empty" && p.part == pt.id).map(p => p.r)), c = [];
+  pal.forEach((p, i) => { if (p.st == "empty" && ROWS[p.r].zone == pt.zone) c.push(i); });
+  const sc = i => { const p = pal[i], r = ROWS[p.r]; return Math.abs(p.x - r.lane) + Math.abs(r.az - MAINZ) * .5 + (rows.has(p.r) ? -6 : 0) + (r.kind == "heavy" ? p.l * 4 : p.l * (pt.picks > 100 ? 2 : .5)); };
+  c.sort((a, b) => sc(a) - sc(b)); const s = c.slice(0, Math.max(1, sh.n));
+  const w = s.length ? [rows.has(pal[s[0]].r) ? "consolidates with " + pt.pn + " in " + ROWS[pal[s[0]].r].n : "nearest free " + ZN[pt.zone].toLowerCase() + " slot", ROWS[pal[s[0]].r].kind == "heavy" ? "ground level for heavy part" : pt.picks > 100 ? "fast mover, easy-reach level" : "slow mover, upper level is fine"].join(" · ") : "";
+  return { s, why: w };
+}
+function reserve(sh, s) { const pt = zp(sh.pn); sh.slots = s; s.forEach(i => { const p = pal[i]; p.st = "resv"; p.part = pt.id; p.rsv = sh.id; slot(i); }); addLog("Reserved " + s.map(i => pal[i].loc).join(", ") + " for " + sh.id); }
+function receive(sh) {
+  const pt = zp(sh.pn);
+  sh.slots.forEach(i => { const p = pal[i], f = .85 + rnd() * .15; Object.assign(p, { st: "full", fill: f, qty: Math.min(Math.round(pt.unit * f), Math.floor(LIM[ROWS[p.r].kind] / pt.kg)), h: hOf(ROWS[p.r], f), new: performance.now(), rsv: null }); slot(i); });
+  animPutaway(sh); sh.st = 4; sh.age = 0; addLog("Putaway done " + sh.id + ": " + sh.n + " pallets of " + pt.pn + " stored");
+}
+function moveTo(i, j) { const a = pal[i], b = pal[j]; Object.assign(b, { st: "full", part: a.part, qty: a.qty, fill: a.fill, h: hOf(ROWS[b.r], a.fill), new: performance.now() }); Object.assign(a, { st: "empty", part: -1, qty: 0, fill: 0 }); slot(i); slot(j); addLog("Reslotted " + parts[b.part].pn + " " + a.loc + " to " + b.loc); }
+
+/* what each shipment shows on screen */
+const Z_DOCK = 20.7, Z_GATE = 50, Z_Q = 66, Z_OUT = 120;
+function target(sh) {
+  const lane = sh.door != null ? sh.door : sh.lane, x = (sh.dir == "in" ? INX : OUTX)[lane]; let z;
+  if (sh.dir == "in") z = sh.st == 0 ? Z_Q : sh.st == 1 ? Z_GATE : sh.st == 2 ? Z_DOCK : Z_OUT;
+  else z = sh.st == 0 ? Z_Q : sh.st < 3 ? Z_GATE : sh.st == 3 ? Z_DOCK : Z_OUT;
+  if (sh.dir == "out" && sh.st == 0) z = Z_Q + 24; /* waiting orders park farther back */
+  return { x, z };
+}
+const dockOpen = sh => sh.dir == "in" ? sh.st == 2 : sh.st == 3;
+
+function decide() {
+  const D = [];
+  FLOW.forEach(sh => { const pt = zp(sh.pn);
+    if (sh.dir == "in" && sh.st == 1 && sh.door == null) { const fr = [0, 1, 2, 3].filter(d => !FLOW.some(f => f.dir == "in" && f.st == 2 && f.door == d)), zx = { H: -24, E: -2, B: 18 }[pt.zone];
+      fr.sort((a, b) => Math.abs(INX[a] - zx) - Math.abs(INX[b] - zx));
+      if (fr.length) D.push({ k: "d" + sh.id, t: "Assign door D" + (62 + fr[0]) + " to " + sh.id, w: "Free door nearest the " + ZN[pt.zone].toLowerCase() + " · shortest forklift travel", a: () => { sh.door = fr[0]; sh.st = 2; sh.age = 0; } }); }
+    if (sh.dir == "in" && sh.st < 4 && !sh.slots) { const pl = plan(sh);
+      D.push(pl.s.length ? { k: "p" + sh.id, t: "Putaway plan " + sh.id + " → " + pl.s.slice(0, 3).map(i => pal[i].loc).join(", ") + (pl.s.length > 3 ? " +" + (pl.s.length - 3) : ""), w: pl.why, a: () => reserve(sh, pl.s) }
+        : { k: "f" + sh.id, t: "No free " + ZN[pt.zone].toLowerCase() + " slot for " + sh.id, w: "Zone full · overflow to bulk floor storage", a: () => { sh.slots = []; addLog("Overflow plan for " + sh.id); } }); }
+    if (sh.dir == "out" && sh.st == 2 && sh.door == null) { const fr = [0, 1, 2, 3].filter(d => !FLOW.some(f => f.dir == "out" && f.st == 3 && f.door == d));
+      if (fr.length) D.push({ k: "o" + sh.id, t: "Assign door D" + (66 + fr[0]) + " to " + sh.id, w: "Order staged · carrier waiting at the gate", a: () => { sh.door = fr[0]; sh.st = 3; sh.age = 0; } }); } });
+  parts.forEach(pt => { const inb = FLOW.find(f => f.dir == "in" && f.pn == pt.pn && f.st < 4);
+    if (pt.status == "low") D.push(inb ? { k: "e" + pt.pn, t: "Expedite " + inb.id + " (" + pt.pn + ")", w: "Stock " + fmt(pt.tot) + " < min " + fmt(pt.minP * pt.unit) + " · inbound " + (inb.st ? "already on site" : "ETA " + inb.eta + " min"), a: () => { inb.eta = Math.min(inb.eta, 8); } }
+      : { k: "r" + pt.pn, t: "Raise PO for " + pt.pn + " · " + pt.name, w: "Stock " + fmt(pt.tot) + " < min " + fmt(pt.minP * pt.unit) + " · nothing inbound", a: () => { mk("IN-" + (++iseq), "in", pt.sup, pt.pn, Math.max(2, Math.ceil((pt.minP * pt.unit - pt.tot) / pt.unit) + 1), 0, 120, Math.floor(rnd() * 4)); } });
+    if (pt.status == "over" && !done.has(pt.pn)) D.push({ k: "v" + pt.pn, t: "Block inbound and review " + pt.pn, w: fmt(pt.tot) + " pcs > max " + fmt(pt.maxP * pt.unit) + " · release surplus or return to supplier", a: () => { done.add(pt.pn); addLog("Inbound blocked for " + pt.pn); } }); });
+  let best = null;
+  parts.slice().sort((a, b) => b.picks - a.picks).slice(0, 6).forEach(pt => pal.forEach((p, i) => { if (p.st == "full" && p.part == pt.id) { const d = dist(p); if (!best || d > best.d) best = { i, d, pt }; } }));
+  if (best) { let tg = -1, td = 1e9; pal.forEach((p, i) => { if (p.st == "empty" && ROWS[p.r].zone == best.pt.zone) { const d = dist(p); if (d < td) { td = d; tg = i; } } });
+    if (tg >= 0 && best.d - td >= 8) { const b = best; D.push({ k: "s" + b.i + tg, t: "Reslot " + b.pt.pn + " " + pal[b.i].loc + " → " + pal[tg].loc, w: "Top mover · saves about " + Math.round(b.d - td) + " m of travel per pick", a: () => moveTo(b.i, tg) }); } }
+  return D;
+}
+function progress() {
+  tickN++; simMin += 8;
+  FLOW.forEach(sh => { sh.age++;
+    if (sh.dir == "in") { if (sh.st == 0) { sh.eta = Math.max(0, sh.eta - 8); if (!sh.eta) { sh.st = 1; sh.age = 0; addLog(sh.id + " arrived at the gate"); } }
+      else if (sh.st == 2 && sh.age >= 3) { sh.st = 3; sh.age = 0; addLog(sh.id + " unloaded to receiving staging"); }
+      else if (sh.st == 3 && sh.slots && sh.slots.length && sh.age >= 2) receive(sh); }
+    else { if (sh.st == 0 && sh.age >= 3) { sh.st = 1; sh.age = 0; addLog(sh.id + " picking started"); }
+      else if (sh.st == 1 && sh.age >= 3) { pickOut(sh); sh.st = 2; sh.age = 0; addLog(sh.id + " picked and staged"); }
+      else if (sh.st == 3 && sh.age >= 3) { sh.st = 4; sh.age = 0; sh.eta = 180; addLog(sh.id + " departed for " + sh.who); }
+      else if (sh.st == 4) { sh.eta = Math.max(0, sh.eta - 20); if (!sh.eta) { sh.st = 5; sh.age = 0; shipped++; addLog(sh.id + " delivered"); } } } });
+  for (let k = FLOW.length - 1; k >= 0; k--) { const s = FLOW[k]; if ((s.dir == "in" && s.st >= 4 && s.age > 4) || (s.dir == "out" && s.st >= 5 && s.age > 3)) { if (s.g) scene.remove(s.g); FLOW.splice(k, 1); } }
+  if (tickN % 9 == 0) newOut(); if (tickN % 13 == 0) newIn();
+}
+function newOut() { const pt = parts[Math.floor(rnd() * parts.length)]; if (pt.tot <= 0 || FLOW.filter(f => f.dir == "out").length > 7) return;
+  const s = mk("OUT-" + (++oseq), "out", ["Dealer · Orlando", "Dealer · Raleigh", "Plant · Dayton", "Dealer · Tulsa"][Math.floor(rnd() * 4)], pt.pn, Math.min(pt.tot, Math.max(1, Math.round(pt.unit * (.3 + rnd() * .6)))), 0, 0, Math.floor(rnd() * 4));
+  alloc(s); addLog("New order " + s.id + ": " + s.n + "× " + pt.pn); }
+function newIn() { if (FLOW.filter(f => f.dir == "in").length > 6) return; const pt = parts[Math.floor(rnd() * parts.length)], s = mk("IN-" + (++iseq), "in", pt.sup, pt.pn, 2 + Math.floor(rnd() * 3), 0, 40 + Math.floor(rnd() * 60), Math.floor(rnd() * 4)); addLog("ASN " + s.id + ": " + s.n + " pallets of " + pt.pn + " on the way"); }
+function addLog(t) { log.unshift({ t: clockStr(), x: t }); log = log.slice(0, 40); if (typeof logUI === "function") logUI(); }
+/* ================= SCENE CORE: renderer, helpers, building shell ================= */
+let R, scene, cam, hemi, sun, signsG, groundM, apronM, floorM, wallM, dockWallM, roofM;
+const cv = $("gl"), view = $("view"), redraws = [];
+try {
+  R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+} catch (e) { R = null; view.insertAdjacentHTML("beforeend", '<div class="nogl">3D needs WebGL, which this browser or frame does not provide. The panels on this page still work.</div>'); }
+const lc = c => new THREE.Color(c).convertSRGBToLinear();
+const isDark = () => { const c = new THREE.Color(css("--bg")); return (c.r + c.g + c.b) / 3 < .3; };
+const MC = {};
+function mat(c, o) {
+  const k = c + (o ? JSON.stringify(o) : ""); if (MC[k]) return MC[k];
+  const p = Object.assign({ roughness: .78, metalness: .08 }, o || {}); p.color = lc(c); if (p.emissive) p.emissive = lc(p.emissive);
+  return (MC[k] = new THREE.MeshStandardMaterial(p));
+}
+const UG = new THREE.BoxGeometry(1, 1, 1), CG = {};
+function B(w, h, d, c, x, y, z, par, o) { const m = new THREE.Mesh(UG, mat(c, o)); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (par || scene).add(m); return m; }
+function CY(r, h, c, x, y, z, par, o, seg) {
+  const k = r + "_" + h + "_" + (seg || 14); const g = CG[k] || (CG[k] = new THREE.CylinderGeometry(r, r, h, seg || 14));
+  const m = new THREE.Mesh(g, mat(c, o)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (par || scene).add(m); return m;
+}
+/* static batcher: thousands of boxes merge into one mesh per material */
+const BGp = UG.attributes.position.array, BGn = UG.attributes.normal.array, BGi = UG.index.array, SBm = {};
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _n = new THREE.Vector3();
+function sb(w, h, d, c, x, y, z, r, o) {
+  const key = c + (o ? JSON.stringify(o) : ""), a = SBm[key] || (SBm[key] = { p: [], n: [], i: [], o, c });
+  if (typeof r === "number") _e.set(0, r, 0); else if (r) _e.set(r[0], r[1], r[2]); else _e.set(0, 0, 0);
+  _q.setFromEuler(_e); _p.set(x, y, z); _s.set(w, h, d); _m4.compose(_p, _q, _s); const base = a.p.length / 3;
+  for (let k = 0; k < BGp.length; k += 3) { _v.set(BGp[k], BGp[k + 1], BGp[k + 2]).applyMatrix4(_m4); a.p.push(_v.x, _v.y, _v.z); _n.set(BGn[k], BGn[k + 1], BGn[k + 2]).applyQuaternion(_q); a.n.push(_n.x, _n.y, _n.z); }
+  for (let k = 0; k < BGi.length; k++) a.i.push(base + BGi[k]);
+}
+function flushSB() {
+  for (const k in SBm) { const a = SBm[k], g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(a.p, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(a.n, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(a.i), 1));
+    const m = new THREE.Mesh(g, mat(a.c, a.o)); m.castShadow = m.receiveShadow = true; scene.add(m); delete SBm[k]; }
+}
+function mkTex(w, h, fn, rep) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t;
+}
+function noise(g, w, h, n, a) { for (let i = 0; i < n; i++) { g.fillStyle = "rgba(" + (Math.random() < .5 ? "0,0,0," : "255,255,255,") + Math.random() * a + ")"; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } }
+const FONT = '"Barlow Condensed","Arial Narrow",sans-serif';
+function decal(x, z, w, d, fn, o) {
+  o = o || {}; const ppm = o.ppm || 40, cw = Math.max(8, Math.min(1024, Math.ceil(w * ppm))), ch = Math.max(8, Math.min(1024, Math.ceil(d * ppm)));
+  const c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d"); fn(g, cw, ch);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.x = -Math.PI / 2; if (o.rot) m.rotation.z = o.rot; m.position.set(x, o.y || .03, z); m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+  redraws.push(() => { g.clearRect(0, 0, cw, ch); fn(g, cw, ch); t.needsUpdate = true; }); return m;
+}
+function sign(text, x, y, z, w, o) {
+  o = o || {}; const cw = 512, ch = o.h || 128, c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d");
+  const draw = () => { g.clearRect(0, 0, cw, ch); g.fillStyle = o.bg || "#1e3a6e"; g.beginPath(); g.roundRect ? g.roundRect(4, 4, cw - 8, ch - 8, 18) : g.rect(4, 4, cw - 8, ch - 8); g.fill();
+    g.fillStyle = o.fg || "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 " + (o.fs || (text.length > 16 ? 50 : text.length > 9 ? 62 : 78)) + "px " + FONT; g.fillText(text, cw / 2, ch / 2 + 3); };
+  draw(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false })); s.position.set(x, y, z); s.scale.set(w, w * ch / cw, 1); signsG.add(s);
+  redraws.push(() => { draw(); t.needsUpdate = true; }); return s;
+}
+/* ---------- building constants ---------- */
+const BXH = 36, BZ0 = -22, BZ1 = 20, BH = 12;
+const DOORX = INX.concat(OUTX), DOORS = [];
+
+function buildCore() {
+  scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(42, 1, .5, 700); signsG = new THREE.Group(); scene.add(signsG);
+  hemi = new THREE.HemisphereLight(0xdfe9f5, 0x7d858c, .7); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xfff4e0, 1.15); sun.position.set(-45, 80, 60); sun.castShadow = true; const big = !matchMedia("(pointer: coarse)").matches; sun.shadow.mapSize.set(big ? 4096 : 2048, big ? 4096 : 2048);
+  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 62, bottom: -62, near: 10, far: 220 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .04; sun.target.position.set(0, 0, 4); scene.add(sun, sun.target);
+
+  /* ground, yard, apron, slab */
+  groundM = new THREE.MeshStandardMaterial({ color: lc("#7e8f74"), roughness: 1 });
+  const gp = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), groundM); gp.rotation.x = -Math.PI / 2; gp.position.y = -.4; gp.receiveShadow = true; scene.add(gp);
+  const asph = mkTex(512, 512, (g, w, h) => { g.fillStyle = "#3b4047"; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, .12); }, [30, 20]);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(260, 80), new THREE.MeshStandardMaterial({ map: asph, roughness: .95 })); road.rotation.x = -Math.PI / 2; road.position.set(0, -.2, 88); road.receiveShadow = true; scene.add(road);
+  const roadN = new THREE.Mesh(new THREE.PlaneGeometry(10, 150), new THREE.MeshStandardMaterial({ map: asph, roughness: .95 })); roadN.rotation.x = -Math.PI / 2; roadN.position.set(-62, -.2, 20); roadN.receiveShadow = true; scene.add(roadN);
+  const conc = mkTex(512, 512, (g, w, h) => { g.fillStyle = "#c2c7cb"; g.fillRect(0, 0, w, h); for (let i = 0; i < 22; i++) { const x = Math.random() * w, y = Math.random() * h, r = 40 + Math.random() * 120, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(90,96,102,.10)"); gr.addColorStop(1, "rgba(90,96,102,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    noise(g, w, h, 4000, .09); g.strokeStyle = "rgba(60,66,72,.55)"; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }, [12, 7]);
+  floorM = new THREE.MeshStandardMaterial({ map: conc, roughness: .55, metalness: .05 });
+  const slab = new THREE.Mesh(UG, floorM); slab.scale.set(72.6, .4, 42.6); slab.position.set(0, -.2, -1); slab.receiveShadow = true; scene.add(slab);
+  const conc2 = conc.clone(); conc2.needsUpdate = true; conc2.repeat.set(14, 5);
+  apronM = new THREE.MeshStandardMaterial({ map: conc2, roughness: .85, color: lc("#d3d7da") });
+  const apron = new THREE.Mesh(UG, apronM); apron.scale.set(84, .36, 27); apron.position.set(0, -.22, 33.5); apron.receiveShadow = true; scene.add(apron);
+
+  /* walls: inward-facing planes, so the near walls vanish and the model reads like a cutaway */
+  const corr = mkTex(256, 64, (g, w, h) => { for (let x = 0; x < w; x += 8) { const gr = g.createLinearGradient(x, 0, x + 8, 0); gr.addColorStop(0, "#eef1f3"); gr.addColorStop(.5, "#d9dee2"); gr.addColorStop(1, "#c9cfd4"); g.fillStyle = gr; g.fillRect(x, 0, 8, h); } }, [1, 1]);
+  const wm = (len) => { const t = corr.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 1.0, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: .6, metalness: .25 }); };
+  const wall = (len, rotY, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, BH), wm(len)); m.rotation.y = rotY; m.position.set(x, BH / 2, z); m.receiveShadow = true; scene.add(m); };
+  wall(72, 0, 0, BZ0); wall(42, Math.PI / 2, -BXH, -1); wall(42, -Math.PI / 2, BXH, -1);
+  [[0, BZ0, 72.8, .5], [-BXH, -1, .5, 42.8], [BXH, -1, .5, 42.8]].forEach(w => { sb(w[2], .5, w[3], "#8c97a2", w[0], BH + .1, w[1]); sb(w[2] + .1, 1, w[3] + .1, "#aab3bb", w[0], .45, w[1]); });
+  for (let x = -BXH; x <= BXH; x += 12) { sb(.5, BH, .5, "#7c8791", x, BH / 2, BZ0 + .3); if (x > -BXH && x < BXH) { /* inside column bases handled below */ } }
+  for (let z = BZ0 + 12; z < BZ1; z += 12) [-BXH + .3, BXH - .3].forEach(x => sb(.5, BH, .5, "#7c8791", x, BH / 2, z));
+
+  /* dock wall: translucent so the interior stays visible, solid piers read as structure */
+  dockWallM = new THREE.MeshStandardMaterial({ color: lc("#dfe5ea"), roughness: .6, metalness: .2, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide });
+  const piers = []; let px = -BXH; DOORX.slice().sort((a, b) => a - b).forEach(dx => { piers.push([px, dx - 1.9]); px = dx + 1.9; }); piers.push([px, BXH]);
+  piers.forEach(p => { const w = p[1] - p[0]; const m = new THREE.Mesh(UG, dockWallM); m.scale.set(w, BH, .35); m.position.set((p[0] + p[1]) / 2, BH / 2, BZ1); scene.add(m); sb(w, 1, .5, "#aab3bb", (p[0] + p[1]) / 2, .5, BZ1); sb(w, .35, .45, "#8c97a2", (p[0] + p[1]) / 2, BH, BZ1); });
+  DOORX.forEach(dx => { const m = new THREE.Mesh(UG, dockWallM); m.scale.set(3.8, BH - 4.6, .35); m.position.set(dx, (BH + 4.6) / 2, BZ1); scene.add(m); sb(3.8, .35, .45, "#8c97a2", dx, 4.7, BZ1); });
+  for (let x = -BXH; x <= BXH; x += 12) sb(.5, BH, .5, "#7c8791", x, BH / 2, BZ1 - .2);
+  { const c = document.createElement("canvas"); c.width = 1024; c.height = 110; const g = c.getContext("2d"); const dr = () => { g.fillStyle = "#1f3a66"; g.fillRect(0, 0, 1024, 110); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "700 64px " + FONT; g.fillText("CENTRAL DISTRIBUTION CENTER · BYHALIA", 512, 58); }; dr();
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 1.3), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.position.set(0, 6.4, BZ1 + .22); scene.add(m); sb(12.2, 1.4, .1, "#cfd6dc", 0, 6.4, BZ1 + .15); redraws.push(() => { dr(); t.needsUpdate = true; }); }
+
+  /* roof: invisible from above unless the Roof layer is on; trusses, purlins, skylights, fixtures */
+  roofM = new THREE.MeshStandardMaterial({ color: lc("#cfd6dc"), roughness: .8, transparent: true, opacity: .55, side: THREE.FrontSide });
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(72.6, 42.6), roofM); roof.rotation.x = Math.PI / 2; roof.position.set(0, BH + .2, -1); scene.add(roof);
+  for (let x = -36; x <= 36; x += 12) { sb(.28, .28, 42, "#6f7a85", x, BH - .2, -1); sb(.28, .28, 42, "#6f7a85", x, BH - 1.5, -1);
+    for (let k = 0, z = BZ0 + 1.5; z < BZ1 - 1; z += 3, k++) { sb(.12, 1.3, .12, "#7c8791", x, BH - .85, z); sb(.12, .12, Math.hypot(3, 1.3), "#7c8791", x, BH - .85, z + 1.5, [(k % 2 ? 1 : -1) * Math.atan2(1.3, 3), 0, 0]); } }
+  for (let z = BZ0; z <= BZ1; z += 6) sb(72, .2, .2, "#8c97a2", 0, BH + .05, z);
+  for (let x = -30; x <= 30; x += 6) for (let z = -18; z <= 14; z += 8) { sb(1, .12, .45, "#ffffff", x, BH - 1.9, z, 0, { emissive: "#fff1cc", emissiveIntensity: 1.4 }); sb(.04, .9, .04, "#59636d", x, BH - 1.4, z); }
+  /* interior columns with yellow protectors, extinguishers, exit signs */
+  [-24, -12, 0, 12, 24].forEach(x => [-5.5, 9].forEach(z => { sb(.45, BH, .35, "#7c8791", x, BH / 2, z); sb(.6, 1.0, .5, "#f2c200", x, .5, z); sb(.62, .12, .52, "#222", x, .7, z); sb(.62, .12, .52, "#222", x, .35, z); }));
+  [-24, 0, 24].forEach(x => { CY(.12, .5, "#c0281f", x + .32, 1.5, 9, null, {}, 10); sign("EXIT", x, 4.6, BZ1 - .5, 1.6, { bg: "#0a7a3b", h: 64, fs: 40 }); });
+  /* floor markings */
+  const hatch = (g, w, h, a, b) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); for (let i = -h; i < w + h; i += 28) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + 14, h); g.lineTo(i + 14 + h, 0); g.lineTo(i + h, 0); g.fill(); } g.restore(); };
+  const lane = (x0, z0, x1, z1) => { const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0); sb(Math.max(w, .14), .02, Math.max(d, .14), "#e7b800", (x0 + x1) / 2, .015, (z0 + z1) / 2); };
+  lane(-35.4, MAINZ - 2, 35.4, MAINZ - 2); lane(-35.4, MAINZ + 2, 35.4, MAINZ + 2); lane(.5, MAINZ + 2, .5, 19); lane(3.5, MAINZ + 2, 3.5, 19);
+  [-12.2, 8.8, 25.4].forEach(x => { lane(x - 1.2, MAINZ - 2, x - 1.2, -11.2); lane(x + 1.2, MAINZ - 2, x + 1.2, -11.2); });
+  decal(0, -5.6, 70, 1.0, (g, w, h) => { hatch(g, w, h, "rgba(26,150,90,.85)", "rgba(255,255,255,.9)"); }, { ppm: 14 });
+  DOORX.forEach((dx, i) => { decal(dx, 18.7, 4.4, 2.4, (g, w, h) => hatch(g, w, h, "#f2c200", "#222"), { ppm: 22 });
+    decal(dx, 15.6, 4.6, 2.6, (g, w, h) => { g.fillStyle = "rgba(255,255,255,.92)"; g.font = "700 " + Math.floor(h * .62) + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("DOCK " + (62 + i), w / 2, h / 2); }, { ppm: 34 });
+    decal(dx, 12.6, 5.2, 7.2, (g, w, h) => { g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = i < 4 ? "rgba(42,120,214,.10)" : "rgba(224,96,42,.10)"; g.fillRect(3, 3, w - 6, h - 6); }, { ppm: 28 });
+    decal(dx, 43, 4.2, 5, (g, w, h) => { g.fillStyle = "rgba(255,255,255,.9)"; g.font = "700 " + Math.floor(w * .6) + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(62 + i), w / 2, h / 2); }, { ppm: 24, rot: Math.PI, y: .05 }); });
+  [[-18, "INBOUND RECEIVING", "#2a78d6"], [18, "OUTBOUND STAGING", "#e0602a"]].forEach(a => decal(a[0], 9.2, 22, 2, (g, w, h) => { g.fillStyle = a[2]; g.globalAlpha = .8; g.font = "700 " + Math.floor(h * .78) + "px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(a[1], w / 2, h / 2); }, { ppm: 26 }));
+  /* yard markings and apron joints */
+  for (let x = -36; x <= 36; x += 6) sb(.08, .02, 27, "#9aa3aa", x, -.03, 33.5);
+  [-30, -18, -12, -6, 6, 12, 18, 30].forEach(x => { sb(.15, .02, 26, "#f4f4f4", x, -.02, 33.5); });
+  for (let z = 52; z < 120; z += 8) sb(.2, .02, 3.6, "#f1f1f1", 0, -.19, z);
+  sb(150, .02, .2, "#f2c200", 0, -.19, 52); sb(150, .02, .2, "#f2c200", 0, -.19, 124);
+}
+/* ================= RACKING, PALLETS, BINS ================= */
+let cargoP, cargoH, binM, woodM, wrapM, gE, gR, sel, floorHeat, PICK = [];
+function mergeBoxes(list) {
+  const P = [], N = [], I = [];
+  list.forEach(b => { const base = P.length / 3; for (let k = 0; k < BGp.length; k += 3) { P.push(BGp[k] * b[0] + b[3], BGp[k + 1] * b[1] + b[4], BGp[k + 2] * b[2] + b[5]); N.push(BGn[k], BGn[k + 1], BGn[k + 2]); } for (let k = 0; k < BGi.length; k++) I.push(base + BGi[k]); });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
+}
+function palletGeo() { /* unit footprint, 0.15 high: 5 top boards, 3 stringers, 3 bottom boards */
+  const L = []; for (let i = 0; i < 5; i++) L.push([1, .02, .16, 0, .14, -.42 + i * .21]); for (let i = 0; i < 3; i++) { L.push([1, .02, .14, 0, .01, -.43 + i * .43]); L.push([.1, .1, 1, -.45 + i * .45, .075, 0]); } return mergeBoxes(L);
+}
+function toteGeo() { return mergeBoxes([[1, .04, 1, 0, .02, 0], [1, 1, .04, 0, .5, -.48], [1, 1, .04, 0, .5, .48], [.04, 1, 1, -.48, .5, 0], [.04, 1, 1, .48, .5, 0], [1.04, .05, 1.04, 0, 1.0, 0]]); }
+const cartonTex = () => mkTex(128, 128, (g, w, h) => { g.fillStyle = "#ece8e1"; g.fillRect(0, 0, w, h); noise(g, w, h, 700, .08); g.fillStyle = "rgba(0,0,0,.10)"; g.fillRect(0, h * .33, w, 2); g.fillRect(0, h * .66, w, 2); g.fillStyle = "rgba(190,170,130,.5)"; g.fillRect(w * .46, 0, w * .08, h); g.fillStyle = "#fff"; g.fillRect(w * .08, h * .1, w * .24, h * .16); g.fillStyle = "#222"; for (let i = 0; i < 9; i++) g.fillRect(w * .1 + i * 3, h * .13, 1 + (i % 3), h * .1); });
+const crateTex = () => mkTex(128, 128, (g, w, h) => { g.fillStyle = "#d8c7a3"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 21) { g.fillStyle = "rgba(60,40,10,.35)"; g.fillRect(0, y, w, 2); } noise(g, w, h, 900, .12); g.strokeStyle = "rgba(60,40,10,.5)"; g.lineWidth = 5; g.strokeRect(2, 2, w - 4, h - 4); g.beginPath(); g.moveTo(4, h - 4); g.lineTo(w - 4, 4); g.stroke(); });
+
+function buildRacks() {
+  const BL = "#1f4fa8", OR = "#ea6a1a", YL = "#f2c200", GR = "#8b949c";
+  const aisles = {};
+  ROWS.forEach((r, ri) => {
+    const nb = r.bays, W = nb * r.pw, top = r.lv * r.lh;
+    if (r.kind == "bin") {
+      for (let b = 0; b <= nb; b += 2) for (const s of [-1, 1]) sb(.05, top + .1, .05, "#6c7782", r.x0 + b * r.pw, (top + .1) / 2, r.z + s * (r.D / 2 - .03));
+      for (let b = 0; b < nb; b += 2) for (let l = 0; l <= r.lv; l++) { sb(r.pw * 2, .03, r.D, "#b9c1c8", r.x0 + (b + 1) * r.pw, l * r.lh + .12, r.z); sb(r.pw * 2, .06, .02, YL, r.x0 + (b + 1) * r.pw, l * r.lh + .15, r.z + r.face * (r.D / 2)); }
+      sb(W + .1, .04, r.D, "#9aa3ab", r.x0 + W / 2, top + .14, r.z);
+    } else {
+      const Hup = top + .5;
+      for (let b = 0; b <= nb; b += 2) { const x = r.x0 + b * r.pw;
+        for (const s of [-1, 1]) { sb(.1, Hup, .08, BL, x, Hup / 2, r.z + s * (r.D / 2 - .04)); sb(.14, .32, .12, YL, x, .16, r.z + s * (r.D / 2 - .04)); }
+        for (let l = 0; l < r.lv; l++) { const y0 = l * r.lh + .2, len = Math.hypot(r.D - .1, r.lh - .3), ang = Math.atan2(r.lh - .3, r.D - .1) * (l % 2 ? 1 : -1);
+          sb(.04, .04, len, "#2d63c4", x, y0 + (r.lh - .3) / 2 + .1, r.z, [ang, 0, 0]); sb(.04, .04, r.D - .1, "#2d63c4", x, y0 + .05, r.z); } sb(.04, .04, r.D, "#2d63c4", x, Hup - .05, r.z); }
+      for (let b = 0; b < nb; b += 2) for (let l = 0; l < r.lv; l++) { const xc = r.x0 + (b + 1) * r.pw, y = l * r.lh + .08;
+        for (const s of [-1, 1]) sb(r.pw * 2 - .1, .12, .08, OR, xc, y, r.z + s * (r.D / 2 - .04));
+        sb(r.pw * 2 - .12, .015, r.D - .1, "#5d6770", xc, y + .07, r.z, 0, { transparent: true, opacity: .5 }); }
+      for (const e of [-1, 1]) { const x = e < 0 ? r.x0 - .35 : r.x0 + W + .35; sb(.18, .7, r.D + .2, YL, x, .35, r.z); sb(.2, .1, r.D + .3, "#222", x, .55, r.z); }
+    }
+    /* beam tags */
+    for (let b = 0; b < nb; b++) for (let l = 0; l < r.lv; l++) { const x = r.x0 + (b + .5) * r.pw, y = l * r.lh + (r.kind == "bin" ? .09 : .08), zf = r.z + r.face * (r.D / 2 + .05);
+      sb(r.kind == "bin" ? .3 : .34, .06, .01, "#ffffff", x, y, zf); sb(r.kind == "bin" ? .22 : .26, .025, .012, "#222", x, y, zf + r.face * .001); }
+    sign(r.n, r.x0 - .6, top + .9, r.z, 1.2, { h: 64, fs: 40, bg: "#0f2a52" });
+    aisles[r.zone + r.az] = aisles[r.zone + r.az] || { zone: r.zone, az: r.az, x: r.x0 + W + .8, y: Math.min(top + 1.6, 7.6) };
+  });
+  Object.keys(aisles).forEach(k => { const a = aisles[k]; sign("AISLE " + a.zone + ":" + Math.round(Math.abs(a.az)), a.x, a.y, a.az, 2.2, { h: 64, fs: 38, bg: "#145a32" }); });
+  Object.keys(ZN).forEach(zk => { const rs = ROWS.filter(r => r.zone == zk), x0 = rs[0].x0, x1 = rs[0].x0 + rs[0].bays * rs[0].pw; sign(ZN[zk].toUpperCase(), (x0 + x1) / 2, 9.8, -16, 7, { h: 100, fs: 66, bg: "#0f2a52" }); sb(.04, 1.8, .04, "#59636d", (x0 + x1) / 2 - 3, 10.7, -16); sb(.04, 1.8, .04, "#59636d", (x0 + x1) / 2 + 3, 10.7, -16); });
+
+  /* instanced pallets, cargo, wrap, totes */
+  const N = pal.length, ug = new THREE.BoxGeometry(1, 1, 1), Z = new THREE.Matrix4().makeScale(0, 0, 0), white = new THREE.Color(1, 1, 1);
+  woodM = new THREE.InstancedMesh(palletGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 }), N);
+  cargoP = new THREE.InstancedMesh(ug, new THREE.MeshStandardMaterial({ map: cartonTex(), roughness: .85 }), N);
+  cargoH = new THREE.InstancedMesh(ug, new THREE.MeshStandardMaterial({ map: crateTex(), roughness: .9 }), N);
+  wrapM = new THREE.InstancedMesh(ug, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .15, transparent: true, opacity: .16, depthWrite: false }), N);
+  binM = new THREE.InstancedMesh(toteGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55 }), N);
+  gE = new THREE.InstancedMesh(ug, new THREE.MeshBasicMaterial({ color: 0x9aa8b6, transparent: true, opacity: .22, depthWrite: false }), N);
+  gR = new THREE.InstancedMesh(ug, new THREE.MeshBasicMaterial({ color: 0x2a78d6, transparent: true, opacity: .45, depthWrite: false }), N);
+  gF1 = new THREE.InstancedMesh(ug, new THREE.MeshBasicMaterial({ color: 0x19c37d, transparent: true, opacity: .38, depthWrite: false }), N);
+  gF2 = new THREE.InstancedMesh(ug, new THREE.MeshBasicMaterial({ color: 0x00ff88, transparent: true, opacity: .9, depthWrite: false }), N);
+  [gF1, gF2].forEach(m => { m.frustumCulled = false; for (let i = 0; i < N; i++) m.setMatrixAt(i, Z); scene.add(m); });
+  [woodM, cargoP, cargoH, wrapM, binM, gE, gR].forEach(m => { m.frustumCulled = false; for (let i = 0; i < N; i++) { m.setMatrixAt(i, Z); if (m.instanceColor !== undefined || m === woodM || m === cargoP || m === cargoH || m === binM) m.setColorAt(i, white); } scene.add(m); });
+  [woodM, cargoP, cargoH, binM].forEach(m => { m.castShadow = true; m.receiveShadow = true; }); wrapM.receiveShadow = false;
+  PICK = [cargoP, cargoH, binM, gE, gR];
+  sel = new THREE.LineSegments(new THREE.EdgesGeometry(ug), new THREE.LineBasicMaterial({ color: 0xffffff, toneMapped: false })); sel.visible = false; scene.add(sel);
+  pal.forEach((p, i) => slot(i));
+
+  /* floor heatmap in front of each bay */
+  let nPl = 0; ROWS.forEach(r => nPl += r.bays); floorHeat = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .75, depthWrite: false, toneMapped: false }), nPl); floorHeat.frustumCulled = false;
+  let k = 0; const M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  ROWS.forEach((r, ri) => { const dep = r.kind == "bin" ? 1 : 1.5; for (let b = 0; b < r.bays; b++) { M.compose(new THREE.Vector3(r.x0 + (b + .5) * r.pw, .05, r.z + r.face * (r.D / 2 + dep / 2)), Q, new THREE.Vector3(r.pw - .06, dep, 1)); floorHeat.setMatrixAt(k, M); floorHeat.setColorAt(k, lc(heat(bayMove[ri][b] / bmMax))); k++; } });
+  floorHeat.visible = false; scene.add(floorHeat);
+}
+
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _V = new THREE.Vector3(), _S = new THREE.Vector3(), _Z = new THREE.Matrix4().makeScale(0, 0, 0), _C = new THREE.Color();
+const woodTints = ["#b58f62", "#a98456", "#c19a6c", "#9c7a50"];
+function slot(i) {
+  if (!cargoP) return; const p = pal[i], r = ROWS[p.r], full = p.st == "full" && !p.pend, bin = r.kind == "bin", heavy = r.kind == "heavy";
+  const put = (m, y, sx, sy, sz, on) => { if (on) { _M.compose(_V.set(p.x, y, p.z), _Q, _S.set(sx, sy, sz)); m.setMatrixAt(i, _M); } else m.setMatrixAt(i, _Z); m.instanceMatrix.needsUpdate = true; };
+  const pw = p.w, dp = p.dp, y0 = p.y;
+  if (bin) { put(binM, y0, pw, p.h + .06, dp, full); put(woodM, 0, 1, 1, 1, false); put(cargoP, 0, 1, 1, 1, false); put(cargoH, 0, 1, 1, 1, false); put(wrapM, 0, 1, 1, 1, false); }
+  else { put(woodM, y0, pw, 1, dp, full); put(cargoP, y0 + .15 + p.h / 2, pw * .96, p.h, dp * .95, full && !heavy); put(cargoH, y0 + .15 + p.h / 2, pw * .96, p.h, dp * .95, full && heavy); put(wrapM, y0 + .15 + p.h / 2, pw * 1.0, p.h + .02, dp * 1.0, full && !heavy); put(binM, 0, 1, 1, 1, false);
+    if (full) { woodM.setColorAt(i, _C.set(woodTints[i % 4]).convertSRGBToLinear()); woodM.instanceColor.needsUpdate = true; } }
+  const gh = bin ? .3 : p.gh, g1 = p.st == "empty" && !p.pend, g2 = p.st == "resv" || !!p.pend;
+  _M.compose(_V.set(p.x, y0 + .01 + .004, p.z), _Q, _S.set(pw, .012, dp)); if (g1) gE.setMatrixAt(i, _M); else gE.setMatrixAt(i, _Z); gE.instanceMatrix.needsUpdate = true;
+  _M.compose(_V.set(p.x, y0 + gh / 2, p.z), _Q, _S.set(pw, gh, dp)); if (g2) gR.setMatrixAt(i, _M); else gR.setMatrixAt(i, _Z); gR.instanceMatrix.needsUpdate = true;
+}
+function recolor() {
+  if (!cargoP) return; const dim = new THREE.Color(css("--floor")), c = new THREE.Color();
+  pal.forEach((p, i) => { if (p.st != "full") return; const pt = parts[p.part], r = ROWS[p.r];
+    if (mode == "status") c.set(stc(pt.status)); else if (mode == "cat") c.set(catc(pt.cat));
+    else if (mode == "flow") c.set(p.al ? css("--c1") : p.new && performance.now() - p.new < 60000 ? css("--acc") : css("--ok")); else c.copy(heat(pt.picks / mvMax));
+    if ((selPart != null && selPart !== p.part) || (selPals && !selPals.has(i))) c.lerp(dim, .82);
+    c.convertSRGBToLinear(); const m = r.kind == "bin" ? binM : r.kind == "heavy" ? cargoH : cargoP; m.setColorAt(i, c); });
+  [cargoP, cargoH, binM].forEach(m => { m.instanceColor.needsUpdate = true; }); legend();
+}
+function legend() {
+  const L = mode == "status" ? Object.keys(STL).map(k => [stc(k), STL[k]]) : mode == "cat" ? CATS.map((n, i) => [catc(i), n]) : mode == "flow" ? [[css("--ok"), "Stored"], [css("--c1"), "Allocated to an order"], [css("--acc"), "Just put away"]] : [[css("--acc"), "Few picks"], [css("--over"), "Medium"], [css("--low"), "Many picks per week"]];
+  $("leg").innerHTML = L.map(a => '<span><i style="background:' + a[0] + '"></i>' + a[1] + "</span>").join("") + '<span><i style="border:1px solid var(--ink3)"></i>Empty slot</span><span><i style="background:var(--acc);opacity:.55"></i>Reserved</span>';
+}
+/* ================= DOCKS AND STATIONS ================= */
+const BELT = { items: [], x0: -27, x1: -6, z: -1.6, tex: null };
+const rail = (x0, z0, x1, z1, c) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), a = -Math.atan2(dz, dx), n = Math.max(1, Math.round(L / 2));
+  for (let i = 0; i <= n; i++) sb(.06, 1.05, .06, c || "#f2c200", x0 + dx * i / n, .52, z0 + dz * i / n); sb(L, .05, .05, c || "#f2c200", (x0 + x1) / 2, 1.0, (z0 + z1) / 2, a); sb(L, .05, .05, c || "#f2c200", (x0 + x1) / 2, .55, (z0 + z1) / 2, a); };
+function fpallet(x, z, n, c, ry, wrap) { ry = ry || 0; const co = Math.cos(ry), si = Math.sin(ry);
+  sb(1.2, .04, 1.0, "#b58f62", x, .14, z, ry); [-.45, 0, .45].forEach(o => sb(.1, .1, 1.0, "#a98456", x + co * o, .07, z - si * o, ry)); sb(1.2, .03, .12, "#a98456", x, .02, z, ry);
+  for (let k = 0; k < n; k++) sb(1.12, .9, .94, c, x, .16 + .45 + k * .9, z, ry); if (wrap) sb(1.2, n * .9 + .04, 1.0, "#ffffff", x, .16 + n * .45, z, ry, { transparent: true, opacity: .16, roughness: .2, depthWrite: false }); }
+function bench(x, z, ry, n) { ry = ry || 0; const L = (ox, oy, oz, w, h, d, c, o) => { const co = Math.cos(ry), si = Math.sin(ry); sb(w, h, d, c, x + co * ox + si * oz, oy, z - si * ox + co * oz, ry, o); };
+  L(0, .9, 0, 2.6, .06, 1.1, "#d6c9ad"); [-1.2, 1.2].forEach(a => [-.45, .45].forEach(b => L(a, .45, b, .06, .9, .06, "#59636d"))); L(0, .3, 0, 2.4, .04, .9, "#8b949c");
+  L(-.7, 1.35, -.35, .55, .34, .04, "#1b1f24"); L(-.7, 1.35, -.33, .5, .3, .01, "#1b1f24", { emissive: "#3d8bff", emissiveIntensity: .9 }); L(-.7, 1.1, -.35, .06, .4, .06, "#59636d"); L(-.7, .94, -.05, .4, .02, .14, "#2b3137");
+  L(.2, .96, .1, .2, .1, .14, "#3a444e"); L(.8, .98, -.1, .5, .12, .4, "#c9a27a"); L(.8, 1.1, -.1, .5, .12, .4, "#d4b18a"); L(1.0, .94, .3, .24, .06, .16, "#e9e9e9"); L(-1.0, .96, .3, .1, .1, .1, "#d33");
+  L(0, 1.9, -.55, 2.0, .06, .3, "#ffffff", { emissive: "#fff6e0", emissiveIntensity: 1.1 }); L(-1.0, 1.4, -.55, .04, 1.0, .04, "#59636d"); L(1.0, 1.4, -.55, .04, 1.0, .04, "#59636d");
+  L(-.7, .5, .9, .4, .06, .4, "#2b3137"); L(-.7, .26, .9, .06, .5, .06, "#59636d"); L(-.7, .75, 1.08, .4, .4, .05, "#2b3137"); if (n) for (let i = 0; i < n; i++) L(.4 + i * .25, 1.02, .2, .22, .14, .18, "#c9a27a"); }
+function shelfUnit(x, z, w, h, d, levels, c) { for (let b = 0; b <= 1; b++) for (const s of [-1, 1]) sb(.05, h, .05, c || "#2d63c4", x + (b ? w / 2 : -w / 2), h / 2, z + s * d / 2); for (let l = 0; l < levels; l++) sb(w, .03, d, "#b9c1c8", x, .2 + l * (h - .3) / (levels - 1 || 1), z); }
+function buildDoors() {
+  DOORX.forEach((dx, i) => {
+    sb(.3, 4.7, .5, "#4b5560", dx - 1.85, 2.35, BZ1); sb(.3, 4.7, .5, "#4b5560", dx + 1.85, 2.35, BZ1); sb(4.0, .3, .5, "#4b5560", dx, 4.65, BZ1);
+    const g = new THREE.Group(); g.position.set(dx, 0, BZ1 - .02); scene.add(g);
+    for (let k = 0; k < 4; k++) { B(3.4, 1.06, .08, "#f3f4f5", 0, .55 + k * 1.08, 0, g, { roughness: .5, metalness: .3 }); B(2.9, .26, .09, "#1b2530", 0, .72 + k * 1.08, 0, g, { roughness: .2, metalness: .4 }); }
+    sb(2.5, .1, 2.1, "#e8782a", dx, .06, BZ1 - 1.1); sb(2.5, .1, .14, "#f2c200", dx, .1, BZ1 - 2.1); sb(.35, .5, .3, "#17191c", dx - 1.4, 1.2, BZ1 + .45); sb(.35, .5, .3, "#17191c", dx + 1.4, 1.2, BZ1 + .45);
+    sb(.32, 4.3, 1.3, "#1a1d21", dx - 2.0, 2.15, BZ1 + 1.0); sb(.32, 4.3, 1.3, "#1a1d21", dx + 2.0, 2.15, BZ1 + 1.0); sb(4.3, .55, 1.3, "#1a1d21", dx, 4.55, BZ1 + 1.0);
+    [-2.5, 2.5].forEach(o => { CY(.14, 1, "#f2c200", dx + o, .5, BZ1 - 1.3, null, {}, 10); CY(.15, .1, "#222", dx + o, .55, BZ1 - 1.3, null, {}, 10); });
+    const mr = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: lc("#ff2a2a"), emissiveIntensity: 1.4 }), mg = new THREE.MeshStandardMaterial({ color: 0x002a10, emissive: lc("#22dd66"), emissiveIntensity: 0 });
+    const lr = new THREE.Mesh(UG, mr); lr.scale.set(.28, .28, .1); lr.position.set(dx - .3, 5.0, BZ1 - .3); const lg = new THREE.Mesh(UG, mg); lg.scale.set(.28, .28, .1); lg.position.set(dx + .3, 5.0, BZ1 - .3); scene.add(lr, lg);
+    sb(1.1, .5, .06, "#222", dx, 5.0, BZ1 - .26); sign(String(62 + i), dx, 5.7, BZ1 - .4, 1.3, { h: 80, fs: 56, bg: i < 4 ? "#1e3a6e" : "#a8451a" });
+    DOORS.push({ i, x: dx, g, mr, mg, open: 0, want: 0 });
+  });
+  /* personnel door and windows in the dock wall centre */
+  sb(1.1, 2.3, .2, "#4b5560", 0, 1.15, BZ1); sb(.9, 2.1, .08, "#2b8a5a", 0, 1.1, BZ1 - .1); sign("PEDESTRIAN ENTRANCE", 0, 3.1, BZ1 - .3, 2.8, { h: 64, fs: 36, bg: "#145a32" });
+  [-5, 5].forEach(x => sb(2.6, 1.0, .1, "#8ec6e8", x, 2.4, BZ1 - .1, 0, { transparent: true, opacity: .45 }));
+}
+function belt() {
+  const { x0, x1, z } = BELT, L = x1 - x0, cx = (x0 + x1) / 2;
+  BELT.tex = mkTex(128, 32, (g, w, h) => { g.fillStyle = "#2a2f35"; g.fillRect(0, 0, w, h); g.strokeStyle = "#3a4149"; g.lineWidth = 3; for (let x = 0; x < w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 8, h / 2); g.lineTo(x, h); g.stroke(); } }, [L / 1.0, 1]);
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(L, .8), new THREE.MeshStandardMaterial({ map: BELT.tex, roughness: .7 })); bm.rotation.x = -Math.PI / 2; bm.position.set(cx, .86, z); bm.receiveShadow = true; scene.add(bm);
+  sb(L, .22, .08, "#1f4fa8", cx, .78, z - .45); sb(L, .22, .08, "#1f4fa8", cx, .78, z + .45); sb(L, .05, .12, "#8b949c", cx, .97, z - .47); sb(L, .05, .12, "#8b949c", cx, .97, z + .47);
+  for (let x = x0; x <= x1; x += 2) { sb(.08, .75, .08, "#59636d", x, .38, z - .42); sb(.08, .75, .08, "#59636d", x, .38, z + .42); sb(.08, .06, 1.0, "#59636d", x, .15, z); }
+  [-22, -14].forEach(x => { sb(.12, 2.3, .12, "#d33", x, 1.15, z - .75); sb(.12, 2.3, .12, "#d33", x, 1.15, z + .75); sb(.14, .2, 1.7, "#d33", x, 2.3, z); sb(.1, .1, .5, "#ff3030", x, 2.15, z, 0, { emissive: "#ff2020", emissiveIntensity: 1.2 }); });
+  [-18, -10].forEach(x => { sb(1.2, .06, .1, "#e0602a", x, .97, z - .2, .6); });
+  sign("CONVEYOR AND SORTING", cx, 3.1, z - 1.2, 6, { h: 80, fs: 52 });
+  const bg = new THREE.BoxGeometry(.5, .35, .4); for (let k = 0; k < 12; k++) { const m = new THREE.Mesh(bg, mat(k % 3 ? "#c9a27a" : "#2f6fb8")); m.position.set(x0 + k * (L / 12), 1.15, z + (k % 2 ? .1 : -.1)); m.castShadow = true; scene.add(m); BELT.items.push(m); }
+}
+function buildStations() {
+  buildDoors(); belt();
+  /* pick and pack stations */
+  [-25, -21, -17, -13].forEach((x, i) => { bench(x, 4.4, 0, i % 2 + 1); });
+  sign("ORDER PICKING AND PACKING", -19, 3.1, 3.0, 7, { h: 80, fs: 52 });
+  [-25, -19].forEach(x => { shelfUnit(x, 7.2, 3, 2.2, 1.0, 4); for (let l = 0; l < 4; l++) for (let k = 0; k < 4; k++) sb(.5, .32, .38, k % 2 ? "#c9a27a" : "#2f6fb8", x - 1.1 + k * .72, .4 + l * .64, 7.2); });
+  /* receiving inspection and hold cage */
+  [-24, -17].forEach(x => bench(x, 8.0, Math.PI, 1)); sign("RECEIVING INSPECTION", -20.5, 3.1, 8.8, 6, { h: 72, fs: 48, bg: "#1e3a6e" });
+  { const x0 = -35.2, x1 = -30.6, z0 = 10, z1 = 17; [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].forEach(w => { const dx = w[2] - w[0], dz = w[3] - w[1], L = Math.hypot(dx, dz); sb(L, 2.2, .05, "#8b949c", (w[0] + w[2]) / 2, 1.1, (w[1] + w[3]) / 2, -Math.atan2(dz, dx), { transparent: true, opacity: .35 }); sb(.1, 2.3, .1, "#d9a000", w[0], 1.15, w[1]); });
+    fpallet(-33.5, 12.5, 2, "#c9a27a", 0, 1); fpallet(-33.2, 15.2, 1, "#c9a27a", .2, 1); sign("QUARANTINE HOLD", -32.9, 3.0, 13.5, 4, { h: 64, fs: 40, bg: "#a8451a" }); }
+  /* forklift charging */
+  decal(-31, -2.4, 9, 4.2, (g, w, h) => { g.fillStyle = "rgba(26,150,90,.35)"; g.fillRect(0, 0, w, h); g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6); }, { ppm: 24 });
+  for (let k = 0; k < 6; k++) { const x = -34.6 + k * 1.5; sb(.9, 1.6, .6, "#59636d", x, .8, -4.2); sb(.5, .5, .04, "#1b2530", x, 1.2, -3.88); sb(.12, .12, .05, "#33dd77", x, 1.5, -3.88, 0, { emissive: "#22dd66", emissiveIntensity: 1.4 }); sb(.7, .1, .9, "#17191c", x, .05, -3.5); }
+  sign("FORKLIFT CHARGING", -30.5, 2.9, -4.2, 5, { h: 72, fs: 48, bg: "#145a32" });
+  /* maintenance workshop */
+  { const x0 = -35.4, x1 = -29.6, z0 = 2.2, z1 = 8.4; [[x0, z0, x1, z0, 1], [x1, z0, x1, z1, 0], [x0, z1, x1, z1, 1]].forEach(w => { sb(Math.abs(w[2] - w[0]) || .2, 3.2, Math.abs(w[3] - w[1]) || .2, "#9aa3ab", (w[0] + w[2]) / 2, 1.6, (w[1] + w[3]) / 2); });
+    sb(.2, 3.2, 1.6, "#9aa3ab", x1, 1.6, 7.6); sb(2.8, .2, .2, "#4b5560", -32.5, 3.2, z1); bench(-33.2, 3.2, 0, 0); sb(1.0, 1.2, .6, "#c0281f", -35.0, .6, 5.0); sb(1.0, 1.2, .6, "#a82019", -35.0, .6, 6.0);
+    for (let k = 0; k < 4; k++) CY(.45, .24, "#17191c", -31.0, .12 + k * .24, 7.3, null, {}, 14); [0, 1].forEach(k => CY(.3, .9, "#2a78d6", -34.4 + k * .7, .45, 7.7, null, {}, 12));
+    sb(.12, 2.6, .12, "#e0602a", -31.6, 1.3, 5.2); sb(.12, 2.6, .12, "#e0602a", -30.2, 1.3, 5.2); sb(1.9, .1, .3, "#e0602a", -30.9, 1.6, 5.2); sign("MAINTENANCE WORKSHOP", -32.5, 4.1, 5.3, 5.6, { h: 72, fs: 46, bg: "#3a444e" }); }
+  /* kitting and value-add */
+  [6.5, 10.5, 14.5].forEach((x, i) => bench(x, 4.3, 0, 2)); [6.5, 10.5].forEach(x => { shelfUnit(x, 7.3, 3, 2.2, .9, 4); for (let l = 0; l < 4; l++) for (let k = 0; k < 3; k++) sb(.5, .3, .36, "#2f6fb8", x - .9 + k * .9, .4 + l * .64, 7.3); });
+  sign("KITTING AND VALUE-ADD", 10.5, 3.1, 3.0, 6.4, { h: 80, fs: 50 });
+  /* stretch wrap + pallet scale + labelling */
+  [19.5, 24.5].forEach((x, i) => { decal(x, 5, 3.6, 3.6, (g, w, h) => { g.strokeStyle = "rgba(231,184,0,.95)"; g.lineWidth = 4; g.strokeRect(4, 4, w - 8, h - 8); }, { ppm: 24 });
+    CY(.95, .12, "#59636d", x, .06, 5, null, {}, 24); CY(.2, .04, "#e8782a", x, .14, 5, null, {}, 12); sb(.4, 3.3, .45, "#1f4fa8", x - 1.5, 1.65, 5); sb(.5, .7, .5, "#d9dde0", x - 1.3, 1.3, 5);
+    fpallet(x, 5, 2, i ? "#7a828a" : "#c9a27a", i ? .5 : 0, 1); sb(.4, .6, .3, "#17191c", x + 1.4, .3, 6.2); sb(.5, .02, .4, "#2b3137", x + 1.4, .62, 6.2, 0, { emissive: "#3d8bff", emissiveIntensity: .7 }); });
+  sign("STRETCH WRAP AND LABEL", 22, 3.1, 7.2, 6, { h: 72, fs: 48, bg: "#a8451a" });
+  /* bulk floor storage */
+  decal(17.5, -13.2, 14, 3.6, (g, w, h) => { g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6); for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(k * w / 5, 3); g.lineTo(k * w / 5, h - 3); g.stroke(); } }, { ppm: 28 });
+  for (let k = 0; k < 5; k++) for (let j = 0; j < 2; j++) if (!(k == 4 && j == 1)) fpallet(11.6 + k * 2.8, -14.2 + j * 1.9, 1 + (k + j) % 3, ["#c9a27a", "#7a828a", "#2f6fb8"][(k + j) % 3], 0, k % 2 == 0);
+  sign("BULK FLOOR STORAGE", 17.5, 3.1, -11.3, 5.6, { h: 72, fs: 46 });
+  /* mezzanine, stairs, WMS control room */
+  { const mx0 = 28.6, mx1 = 35.5, mz0 = -6.6, mz1 = 3.4, my = 3.4, cxm = (mx0 + mx1) / 2, czm = (mz0 + mz1) / 2;
+    sb(mx1 - mx0, .25, mz1 - mz0, "#7c8791", cxm, my, czm); [[mx0 + .4, mz0 + .4], [mx1 - .4, mz0 + .4], [mx0 + .4, mz1 - .4], [mx1 - .4, mz1 - .4], [cxm, mz0 + .4], [cxm, mz1 - .4]].forEach(c => sb(.28, my, .28, "#4b5560", c[0], my / 2, c[1]));
+    sb(mx1 - mx0, .08, .08, "#f2c200", cxm, my + 1.0, mz1); sb(mx1 - mx0, .08, .08, "#f2c200", cxm, my + .5, mz1); sb(.08, 1.0, mz1 - mz0, "#f2c200", mx0, my + .5, czm); sb(.08, .08, mz1 - mz0, "#f2c200", mx0, my + 1.0, czm);
+    for (let k = 0; k < 13; k++) { sb(1.4, .08, .4, "#8b949c", 30.2, .28 * (k + 1) - .02, 9.0 - .4 * k); } sb(.06, 3.9, 5.6, "#4b5560", 29.45, 1.9, 6.2, [.0, 0, 0]); sb(.06, 3.9, 5.6, "#4b5560", 30.95, 1.9, 6.2); sb(.05, .05, 5.5, "#f2c200", 29.4, 4.2, 6.2); sb(.05, .05, 5.5, "#f2c200", 31.0, 4.2, 6.2);
+    sb(6.6, .08, 5.4, "#4b5560", cxm + .1, my + 3.2, -2.6, 0, { transparent: true, opacity: .9 }); [[0, 1, 5.4, .06, "x"], [0, -1, 5.4, .06, "x"]].forEach(() => 0);
+    sb(.06, 2.8, 5.4, "#9ec8e6", mx0 + .2, my + 1.5, -2.6, 0, { transparent: true, opacity: .28, roughness: .1 }); sb(6.6, 2.8, .06, "#9ec8e6", cxm, my + 1.5, mz1 - 1.1, 0, { transparent: true, opacity: .28, roughness: .1 }); sb(6.6, 2.8, .06, "#9ec8e6", cxm, my + 1.5, -5.3, 0, { transparent: true, opacity: .28, roughness: .1 });
+    for (let k = 0; k < 3; k++) { sb(1.8, .06, .8, "#d6c9ad", 31.2 + k * 1.7, my + 1.0, -4.3); sb(.5, .32, .04, "#1b2530", 31.2 + k * 1.7, my + 1.45, -4.6, 0, { emissive: "#3d8bff", emissiveIntensity: .9 }); sb(.5, .3, .04, "#1b2530", 30.9 + k * 1.7, my + 1.45, -4.6, 0, { emissive: "#27c28a", emissiveIntensity: .8 }); sb(.5, .5, .5, "#2b3137", 31.2 + k * 1.7, my + .6, -3.5); }
+    sb(.06, 1.4, 3.8, "#101418", 35.35, my + 1.8, -2.6, 0, { emissive: "#2a78d6", emissiveIntensity: .6 }); for (let k = 0; k < 5; k++) sb(.07, .2 + k * .12, .4, "#ffd166", 35.31, my + 1.3 + k * .06, -4 + k * .7, 0, { emissive: "#ffb300", emissiveIntensity: .9 });
+    sign("WMS CONTROL ROOM", cxm, my + 4.3, -2.6, 5.2, { h: 72, fs: 46, bg: "#1f3a66" });
+    sb(2.4, .12, 2.6, "#c0281f", 32.5, 1.3, -1.0, 0, { transparent: true, opacity: .0 }); for (let k = 0; k < 3; k++) { sb(.9, 1.5, .5, "#8b949c", 29.4 + k * 1.1, .75, -5.2); sb(.9, 1.5, .5, "#8b949c", 29.4 + k * 1.1, .75, .8); } }
+  /* outbound lane dividers and rack-side dock spotters */
+  OUTX.concat(INX).forEach(x => { sb(.08, .02, 8, "#ffffff", x - 2.6, .02, 13); sb(.08, .02, 8, "#ffffff", x + 2.6, .02, 13); });
+  sign("SPEED LIMIT 5 MPH", 1.9, 3.0, 12, 2.4, { h: 64, fs: 40, bg: "#a8451a" });
+}
+/* ================= MODELS: people, forklifts, tractor-trailers ================= */
+const ang = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+function mkPerson(vest, hat) {
+  const g = new THREE.Group(), legs = [];
+  [-.09, .09].forEach(z => { const l = new THREE.Group(); l.position.set(0, .85, z); B(.14, .85, .14, "#2b3a55", 0, -.42, 0, l); g.add(l); legs.push(l); });
+  B(.28, .58, .42, vest || "#c8e600", 0, 1.15, 0, g); B(.29, .05, .43, "#f4f4f4", 0, 1.08, 0, g); B(.29, .05, .43, "#f4f4f4", 0, 1.27, 0, g);
+  [-.24, .24].forEach(z => B(.1, .5, .1, vest || "#c8e600", 0, 1.12, z, g));
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), mat("#e0b48f")); hd.position.y = 1.62; g.add(hd);
+  const ht = new THREE.Mesh(new THREE.SphereGeometry(.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(hat || "#ffffff")); ht.position.y = 1.65; ht.castShadow = true; g.add(ht);
+  g.userData.legs = legs; return g;
+}
+function mkForklift(kind, color) {
+  const g = new THREE.Group(), u = g.userData, reach = kind == "reach", body = color || "#f2c200";
+  B(reach ? 1.5 : 1.7, .7, .95, body, -.4, .62, 0, g); B(.55, .85, .95, "#2b3137", reach ? -1.1 : -1.15, .66, 0, g); B(.5, .25, .9, body, .45, .5, 0, g);
+  [[-.95, -.45], [-.95, .45], [.05, -.45], [.05, .45]].forEach(p => B(.05, 1.3, .05, "#2b3137", p[0], 1.3, p[1], g)); B(1.1, .05, 1.0, "#2b3137", -.45, 1.95, 0, g);
+  B(.45, .1, .42, "#17191c", -.7, 1.05, 0, g); B(.08, .45, .42, "#17191c", -.92, 1.3, 0, g); B(.05, .5, .05, "#2b3137", .1, 1.15, 0, g, { emissive: "#000" });
+  [[.3, .46], [.3, -.46], [-.95, .46], [-.95, -.46]].forEach(p => { const w = CY(.3, .2, "#17191c", p[0], .3, p[1], g, { roughness: .95 }, 14); w.rotation.x = Math.PI / 2; });
+  const mL = B(.07, 2.2, .07, "#3a444e", .85, 1.1, -.38, g), mR = B(.07, 2.2, .07, "#3a444e", .85, 1.1, .38, g), mT = B(.07, .07, .85, "#3a444e", .85, 2.2, 0, g);
+  const car = new THREE.Group(); car.position.set(.9, .1, 0); g.add(car); B(.05, .9, .95, "#3a444e", 0, .45, 0, car); [-.3, .3].forEach(z => B(1.05, .05, .12, "#59636d", .55, .03, z, car));
+  const load = new THREE.Group(); load.visible = false; car.add(load); B(1.0, .15, 1.15, "#b58f62", .62, .1, 0, load); const cargo = B(.9, .85, 1.0, "#c9a27a", .62, .62, 0, load); B(.92, .87, 1.02, "#ffffff", .62, .62, 0, load, { transparent: true, opacity: .14, roughness: .2, depthWrite: false });
+  [-.32, .32].forEach(z => B(.05, .12, .2, "#fff", .46, .78, z, g, { emissive: "#fff8d0", emissiveIntensity: 1.2 })); B(.05, .1, .3, "#c0281f", -1.43, .8, 0, g, { emissive: "#ff2a2a", emissiveIntensity: .8 });
+  B(.1, .1, .1, "#ff8a00", -.45, 2.05, 0, g, { emissive: "#ff8a00", emissiveIntensity: 1.5 }); B(.08, .08, .22, "#2a78ff", -1.43, .28, 0, g, { emissive: "#2a78ff", emissiveIntensity: 1.6 });
+  const dr = mkPerson("#c8e600", "#ffffff"); dr.position.set(-.62, .28, 0); dr.scale.setScalar(.88); dr.rotation.y = 0; g.add(dr); dr.userData.legs.forEach(l => l.rotation.z = -1.3);
+  u.cargo = cargo; u.setFork = h => { car.position.y = .1 + h; const L = Math.max(2.2, h + 1.5); mL.scale.y = mR.scale.y = L; mL.position.y = mR.position.y = L / 2; mT.position.y = L; }; u.setLoad = (v, hex) => { load.visible = !!v; if (hex) cargo.material = mat(hex); };
+  return g;
+}
+/* ---- tractor-trailer ---- */
+const TG = {};
+function truckGeos() {
+  if (TG.body) return;
+  const body = [[.06, 2.7, 16.1, -1.27, 2.6, 8.05], [.06, 2.7, 16.1, 1.27, 2.6, 8.05], [2.5, 2.7, .06, 0, 2.6, 16.12], [2.55, .14, 16.2, 0, 1.25, 8.1]];
+  for (let k = 0; k < 17; k++) [-1, 1].forEach(s => body.push([.07, 2.7, .1, s * 1.3, 2.6, .35 + k * .95]));
+  [-1, 1].forEach(s => body.push([.07, .12, 16.2, s * 1.3, 3.98, 8.1], [.05, .55, 9.5, s * 1.25, .82, 8.5]));
+  TG.body = mergeBoxes(body);
+  TG.dark = mergeBoxes([[2.3, .28, 14.2, 0, 1.0, 7.4], [.14, .9, .14, -.9, .6, 12.4], [.14, .9, .14, .9, .6, 12.4], [2.5, .22, .18, 0, .72, -.06], [.5, .5, .04, -1.0, .55, .9], [.5, .5, .04, 1.0, .55, .9], [2.0, .05, .6, 0, .9, 13.2], [.05, .9, 1.6, 0, 1.8, 16.5], [2.1, .12, 1.9, 0, 1.12, 14.9]]);
+  TG.cab = mergeBoxes([[2.5, 2.5, 2.2, 0, 2.35, 18.0], [2.5, 1.9, 1.9, 0, 2.05, 19.95], [2.5, 1.15, 1.6, 0, 1.55, 21.7], [2.0, .5, .5, 0, 3.35, 18.9], [.1, .5, 2.2, -1.1, 2.0, 19.0], [.1, .5, 2.2, 1.1, 2.0, 19.0]]);
+  TG.glass = mergeBoxes([[2.2, .95, .06, 0, 2.55, 20.92], [.05, .8, 1.2, -1.27, 2.5, 20.1], [.05, .8, 1.2, 1.27, 2.5, 20.1]]);
+  TG.chrome = mergeBoxes([[1.5, .85, .06, 0, 1.65, 22.52], [.12, 2.8, .12, -.75, 3.0, 17.0], [.12, 2.8, .12, .75, 3.0, 17.0], [2.6, .22, .3, 0, .78, 22.5]]);
+  TG.tank = mergeBoxes([[.7, .7, 1.8, -1.25, .85, 15.7], [.7, .7, 1.8, 1.25, .85, 15.7]]);
+}
+const WHEELG = new THREE.CylinderGeometry(.5, .5, .3, 18);
+function mkTrailerOnly(paint, withCab, cabPaint) {
+  truckGeos(); const g = new THREE.Group(), u = g.userData; u.wheels = [];
+  const add = (geo, m, shadow) => { const q = new THREE.Mesh(geo, m); q.castShadow = q.receiveShadow = shadow !== false; g.add(q); return q; };
+  add(TG.body, mat(paint, { roughness: .5, metalness: .2 })); add(TG.dark, mat("#2b3137")); u.roof = add(new THREE.BoxGeometry(2.6, .06, 16.2), mat("#dfe5ea", { transparent: true, opacity: .3, depthWrite: false, roughness: .3 })); u.roof.position.set(0, 4.02, 8.1); u.roof.castShadow = false;
+  const stripe = mat("#c0281f", { emissive: "#400", emissiveIntensity: .3 }); [-1, 1].forEach(s => { const m = new THREE.Mesh(UG, stripe); m.scale.set(.02, .12, 15); m.position.set(s * 1.3, 1.5, 8.1); g.add(m); });
+  const wh = (x, z) => { const w = new THREE.Mesh(WHEELG, mat("#17191c", { roughness: .95 })); w.rotation.z = Math.PI / 2; w.position.set(x, .5, z); w.castShadow = true; g.add(w); u.wheels.push(w); return w; };
+  [1.8, 3.2].forEach(z => [-1.15, -.82, .82, 1.15].forEach(x => wh(x, z)));
+  [-1, 1].forEach(s => { const lf = new THREE.Group(); lf.position.set(s * 1.3, 2.6 + 1.35 - 1.35, 0); g.add(lf); const leaf = new THREE.Mesh(UG, mat(paint, { roughness: .5, metalness: .2 })); leaf.scale.set(1.27, 2.65, .06); leaf.position.set(-s * .64, 0, -.03); leaf.castShadow = true; lf.add(leaf); (s < 0 ? u.leafL = lf : u.leafR = lf); lf.userData.s = s; });
+  u.leafL.position.y = u.leafR.position.y = 2.6; u.leafL.position.x = -1.3; u.leafR.position.x = 1.3;
+  /* pallets inside */
+  u.loadG = new THREE.Group(); u.loads = []; g.add(u.loadG);
+  for (let r = 0; r < 6; r++) [-.62, .62].forEach(x => { const p = new THREE.Group(); p.position.set(x, 1.32, 1.0 + r * 2.2); const b = new THREE.Mesh(UG, mat("#b58f62")); b.scale.set(1.1, .12, 1.0); b.position.y = 0; const c = new THREE.Mesh(UG, mat("#c9a27a")); c.scale.set(1.0, 1.2, .9); c.position.y = .66; c.castShadow = true; p.add(b, c); p.visible = false; p.userData.c = c; u.loadG.add(p); u.loads.push(p); });
+  if (withCab) { add(TG.cab, mat(cabPaint || "#1f4fa8", { roughness: .35, metalness: .3 })); add(TG.glass, mat("#1b2a3a", { roughness: .1, metalness: .6 }), false); add(TG.chrome, mat("#c7ccd1", { roughness: .2, metalness: .9 })); add(TG.tank, mat("#aeb6bd", { roughness: .3, metalness: .8 }));
+    [-.7, .7].forEach(x => add(new THREE.BoxGeometry(.4, .22, .06), mat("#fff", { emissive: "#fff6d0", emissiveIntensity: 1.3 })).position.set(x, 1.6, 22.56));
+    [14.2, 15.6].forEach(z => [-1.15, -.82, .82, 1.15].forEach(x => wh(x, z))); [-1.05, 1.05].forEach(x => wh(x, 20.2)); }
+  else { const lg = new THREE.Mesh(UG, mat("#2b3137")); lg.scale.set(2.1, .12, 1.6); lg.position.set(0, 1.12, 14.7); g.add(lg); }
+  u.tag = (() => { const c = document.createElement("canvas"); c.width = 384; c.height = 96; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false })); s.scale.set(5.2, 1.3, 1); s.position.set(0, 5.6, 8); g.add(s); signsG.add(s); g.remove(s); g.add(s);
+    let last = ""; return { s, set(txt, bg) { if (txt == last) return; last = txt; const q = c.getContext("2d"); q.clearRect(0, 0, 384, 96); q.fillStyle = bg || "#1e3a6e"; q.fillRect(0, 0, 384, 96); q.fillStyle = "#fff"; q.textAlign = "center"; q.textBaseline = "middle"; q.font = "700 " + (txt.length > 22 ? 34 : 42) + "px " + FONT; q.fillText(txt, 192, 50); t.needsUpdate = true; } }; })();
+  return g;
+}
+function mkVan(paint) { const g = new THREE.Group(); B(2.0, 1.9, 5.2, paint, 0, 1.45, 0, g); B(1.9, .9, 1.3, paint, 0, 1.0, 3.2, g); B(1.8, .7, .05, "#1b2a3a", 0, 1.75, 2.58, g, { roughness: .1 }); B(1.9, .35, .35, "#d9dde0", 0, .62, 3.9, g);
+  [[-.95, -1.7], [.95, -1.7], [-.95, 1.8], [.95, 1.8]].forEach(p => { const w = CY(.38, .26, "#17191c", p[0], .38, p[1], g, {}, 14); w.rotation.z = Math.PI / 2; }); B(1.9, .22, .02, "#e0602a", 0, 1.1, -2.62, g); return g; }
+/* ================= LIVE SCENE: vehicles, people, trucks, lanes, yard ================= */
+const vehicles = [], walkers = [], RUNNERS = [], LANEP = [], laneTags = [];
+class Veh {
+  constructor(name, kind, color, x, z, yaw, v) { this.name = name; this.g = mkForklift(kind, color); this.u = this.g.userData; this.x = x; this.z = z; this.yaw = this.ty = yaw || 0; this.fork = 0; this.ft = 0; this.path = null; this.pi = 0; this.wait = 0; this.v = v || 3.8; this.idle = true; this.loop = false; this.done = null; scene.add(this.g); vehicles.push(this); this.sync(); }
+  go(pts, loop, done) { this.path = pts; this.pi = 0; this.loop = !!loop; this.done = done || null; this.idle = false; this.wait = 0; }
+  sync() { this.g.position.set(this.x, 0, this.z); this.g.rotation.y = this.yaw; }
+  update(dt) {
+    const df = this.ft - this.fork; this.fork += Math.abs(df) <= 1.6 * dt ? df : Math.sign(df) * 1.6 * dt; this.u.setFork(this.fork);
+    if (this.wait > 0) this.wait -= dt;
+    else if (this.path) { const t = this.path[this.pi], dx = t.x - this.x, dz = t.z - this.z, d = Math.hypot(dx, dz);
+      if (d > .06) { this.ty = Math.atan2(-dz, dx); if (Math.abs(ang(this.ty, this.yaw)) < .6) { const s = Math.min(d, this.v * (t.slow ? .45 : 1) * dt); this.x += dx / d * s; this.z += dz / d * s; } }
+      else { if (t.f != null) this.ft = t.f; if (t.ld != null) this.u.setLoad(t.ld, t.hex); if (t.face != null) this.ty = t.face; this.wait = t.w || 0; if (t.face != null) this.wait = Math.max(this.wait, .7); this.pi++;
+        if (this.pi >= this.path.length) { if (this.loop) this.pi = 0; else { this.path = null; this.idle = true; const dn = this.done; this.done = null; if (dn) dn(); } } } }
+    const dy = ang(this.ty, this.yaw), rs = 3 * dt; this.yaw += Math.abs(dy) <= rs ? dy : Math.sign(dy) * rs; this.sync();
+  }
+}
+const FACE_S = -Math.PI / 2, FACE_N = Math.PI / 2;
+function rackPath(p) { const r = ROWS[p.r]; return [{ x: r.lane, z: MAINZ }, { x: r.lane, z: r.az }, { x: p.x, z: r.az, f: p.y + .1, slow: false }, { x: p.x, z: r.az + r.face * .0, face: r.face > 0 ? FACE_S : FACE_N, f: p.y + .1, w: .5 }]; }
+const corr = x => x < 0 ? -3 : 2;
+function stagePts(sh) { const x = (sh.dir == "in" ? INX : OUTX)[sh.door != null ? sh.door : sh.lane]; return { x, z: 13.5 }; }
+function runner() { return RUNNERS.find(v => v.idle); }
+function animPutaway(sh) {
+  const st = stagePts(sh), cx = corr(st.x); (sh.slots || []).slice(0, 3).forEach(i => { const v = runner(); if (!v) return; const p = pal[i], r = ROWS[p.r], hex = catc(parts[p.part].cat); p.pend = true; slot(i);
+    const out = [{ x: st.x, z: st.z, ld: true, hex, w: .6 }, { x: st.x, z: 9.35 }, { x: cx, z: 9.35 }, { x: cx, z: MAINZ }].concat(rackPath(p));
+    out.push({ x: p.x, z: r.az + r.face * .65, slow: true, f: p.y + .1, ld: false, w: .4 }); out.push({ x: p.x, z: r.az, f: 0 }, { x: r.lane, z: r.az }, { x: r.lane, z: MAINZ }, { x: cx, z: MAINZ }, { x: cx, z: 9.35 }, { x: v.home.x, z: v.home.z });
+    v.fork = 0; v.ft = 0; v.go(out, false, () => { }); const k = out.findIndex(q => q.ld === false); const origUpdate = v.update; let fired = false; v.watch = () => { if (!fired && v.pi > k) { fired = true; p.pend = false; slot(i); v.watch = null; } }; });
+}
+function animPick(sh, i) {
+  const v = runner(); if (!v) return; const p = pal[i], r = ROWS[p.r], st = stagePts(sh), cx = corr(st.x), hex = catc(zp(sh.pn).cat);
+  const out = [{ x: cx, z: 9.35 }, { x: cx, z: MAINZ }].concat(rackPath(p)); out.push({ x: p.x, z: r.az + r.face * .65, slow: true, f: p.y + .1, ld: true, hex, w: .4 }); out.push({ x: p.x, z: r.az, f: .4 }, { x: r.lane, z: r.az }, { x: r.lane, z: MAINZ }, { x: cx, z: MAINZ }, { x: cx, z: 9.35 }, { x: st.x, z: 9.35 }, { x: st.x, z: st.z - .6, ld: false, w: .6 }, { x: v.home.x, z: v.home.z });
+  v.go(out, false);
+}
+function buildLive() {
+  /* ambient vehicles: counterbalance at the docks, reach trucks in the high bay, order picker in the bins */
+  const P = (x, z, o) => Object.assign({ x, z }, o || {});
+  const mk = (n, k, c, x, z, path, v) => { const f = new Veh(n, k, c, x, z, 0, v); f.go(path, true); return f; };
+  mk("FL-1 dock", "cb", "#f2c200", -15, 12.5, [P(-15, 12.5, { ld: true, hex: "#2f6fb8", w: 1.2 }), P(-15, 9.35), P(-3, 9.35), P(-3, 6.0), P(-3, 9.35, { ld: false, w: .8 }), P(-15, 9.35), P(-15, 12.5, { w: 1 })], 4.2);
+  mk("FL-2 outbound", "cb", "#f2c200", 15, 12.5, [P(15, 12.5, { w: 1 }), P(15, 9.35), P(2, 9.35), P(2, 2, { ld: true, hex: "#c9a27a", w: 1 }), P(2, 9.35), P(15, 9.35), P(15, 13.5, { ld: false, w: 1.5 })], 4.2);
+  mk("RT-1 high bay", "reach", "#e0602a", -12.2, -9, [P(-12.2, -9), P(-12.2, -19), P(-30, -19, { f: 5.9, w: 1.4, face: FACE_S }), P(-21, -19, { f: 2.1, w: 1.2, ld: true, hex: "#c9a27a" }), P(-12.2, -19, { f: 0, ld: false }), P(-12.2, -9)], 3.8);
+  mk("RT-2 high bay", "reach", "#e0602a", -12.2, -13.7, [P(-12.2, -13.7), P(-26, -13.7, { f: 3.9, w: 1.3, face: FACE_N }), P(-18, -13.7, { f: .2, w: 1, ld: true, hex: "#7a828a" }), P(-12.2, -13.7, { f: 0, ld: false, w: 2 })], 3.6);
+  mk("RT-3 heavy", "reach", "#1f6fb8", 8.8, -9, [P(8.8, -9), P(8.8, -13.7), P(-2, -13.7, { f: 2.3, w: 1.4, face: FACE_S }), P(8.8, -13.7, { f: 0 }), P(8.8, -19), P(0, -19, { f: .3, w: 1, face: FACE_N, ld: true, hex: "#8a52c8" }), P(8.8, -19, { ld: false }), P(8.8, -9)], 3.6);
+  mk("OP-1 bins", "reach", "#2b8a5a", 25.4, -9, [P(25.4, -9), P(25.4, -20), P(17, -20, { f: 1.4, w: 1.2, face: FACE_S }), P(25.4, -20, { f: 0 }), P(25.4, -16.75), P(15, -16.75, { f: 1.0, w: 1.1, face: FACE_N }), P(25.4, -16.75, { f: 0 }), P(25.4, -9)], 3.2);
+  /* runner pool for event-driven putaway and pick animations */
+  [[-5, 10.6], [-7, 10.6], [5, 10.6]].forEach((h, i) => { const v = new Veh("RN-" + (i + 1), "cb", "#f2c200", h[0], h[1], 0, 5.0); v.home = { x: h[0], z: h[1] }; RUNNERS.push(v); });
+  /* parked spare forklifts at the charging bay */
+  [-34.2, -31.2].forEach(x => { const f = mkForklift("cb", "#f2c200"); f.position.set(x, 0, -1.2); f.rotation.y = -Math.PI / 2; scene.add(f); });
+  /* people: pack benches, inspection, charging, walkway, mezzanine, dock spotters */
+  const per = (x, z, ry, vest, hat) => { const p = mkPerson(vest, hat); p.position.set(x, 0, z); p.rotation.y = ry; scene.add(p); return p; };
+  [-25, -21, -17].forEach((x, i) => per(x - .7, 5.6, -Math.PI / 2, "#c8e600", i % 2 ? "#ffffff" : "#f2c200")); per(-24.7, 6.6, 0, "#ff7a1a", "#ffffff"); [6.5, 10.5].forEach(x => per(x - .7, 5.4, -Math.PI / 2, "#c8e600", "#ffffff")); per(-23.7, 9.5, Math.PI, "#ff7a1a", "#ffffff");
+  per(-32.5, 3.9, 0, "#ff7a1a", "#2a78d6"); per(-30.5, -3.0, 0, "#c8e600", "#ffffff"); [[31.2, -3.6], [32.9, -3.6], [34.6, -3.6]].forEach((q, i) => per(q[0], q[1] + .1 * i, Math.PI, "#3a444e", "#e8e8e8")); per(-15, 16.5, Math.PI, "#c8e600", "#ffffff"); per(15, 16.5, Math.PI, "#c8e600", "#ffffff"); per(18, 6.2, Math.PI, "#c8e600", "#ffffff");
+  [[-33, 33, .9], [30, -30, .8], [-10, 12, 1.0]].forEach((w, i) => { const p = mkPerson(i == 1 ? "#ff7a1a" : "#c8e600", "#ffffff"); p.position.set(w[0], 0, -5.6 + (i == 2 ? 0 : 0)); scene.add(p); walkers.push({ g: p, lo: Math.min(w[0], w[1]), hi: Math.max(w[0], w[1]), dir: i == 1 ? -1 : 1, v: w[2] }); });
+  /* dock lanes: six pallet spots in front of each door */
+  DOORX.forEach((dx, i) => { const list = [];
+    for (let k = 0; k < 6; k++) { const g = new THREE.Group(); g.position.set(dx + (k % 2 ? 1.15 : -1.15), 0, 10.4 + Math.floor(k / 2) * 2.1); const b = new THREE.Mesh(UG, mat("#b58f62")); b.scale.set(1.15, .15, 1.0); b.position.y = .1; const c = new THREE.Mesh(UG, mat("#c9a27a")); c.scale.set(1.05, 1.0, .92); c.position.y = .75; c.castShadow = true; b.castShadow = true;
+      const w = new THREE.Mesh(UG, mat("#fff", { transparent: true, opacity: .15, roughness: .2, depthWrite: false })); w.scale.set(1.12, 1.04, .98); w.position.y = .75; g.add(b, c, w); g.visible = false; g.userData.c = c; scene.add(g); list.push(g); }
+    LANEP.push(list);
+    const c = document.createElement("canvas"); c.width = 384; c.height = 96; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false })); s.scale.set(4.6, 1.15, 1); s.position.set(dx, 3.0, 12.2); s.visible = false; signsG.add(s); laneTags.push({ s, c, t, last: "" }); });
+  /* parked fleet, guard house, lights, trees, cars */
+  const fleet = ["#eceff1", "#dfe5ea", "#cfd6dc", "#1f4fa8", "#eceff1", "#c0281f"];
+  for (let k = 0; k < 6; k++) { const t = mkTrailerOnly(fleet[k], k % 2 == 0, ["#1f4fa8", "#59636d", "#c0281f", "#2b8a5a"][k % 4]); t.position.set(-46 - k * 4.4, 0, 24); scene.add(t); const t2 = mkTrailerOnly(fleet[(k + 2) % 6], k % 3 == 0, "#e0a526"); t2.position.set(46 + k * 4.4, 0, 24); scene.add(t2); }
+  [[-64, 30], [-69, 30], [64, 30]].forEach((q, i) => { const v = mkVan(["#eceff1", "#e0602a", "#1f4fa8"][i]); v.position.set(q[0], 0, q[1]); scene.add(v); });
+  const gh = new THREE.Group(); gh.position.set(0, 0, 48); scene.add(gh); B(4, 3, 3, "#dfe3e6", 0, 1.5, 0, gh); B(4.4, .2, 3.4, "#59636d", 0, 3.1, 0, gh); B(3.6, 1.2, .06, "#8ec6e8", 0, 1.9, 1.52, gh, { transparent: true, opacity: .5 }); B(3.6, 1.2, .06, "#8ec6e8", 0, 1.9, -1.52, gh, { transparent: true, opacity: .5 }); sign("GATE · CHECK-IN", 0, 4.6, 48, 4, { h: 64, fs: 40, bg: "#a8451a" });
+  [[-18, 52], [18, 52]].forEach(q => { B(.3, 1.1, .3, "#59636d", q[0] + (q[0] < 0 ? -9 : 9), .55, q[1]); B(8.6, .12, .12, "#fff", q[0], 1.15, q[1], null, { emissive: "#400", emissiveIntensity: 0 }); for (let k = 0; k < 5; k++) B(.8, .13, .13, "#d33", q[0] - 3.6 + k * 1.8, 1.15, q[1]); });
+  [[-40, 18], [40, 18], [-40, 56], [40, 56], [0, 70], [-70, 40], [70, 40]].forEach(q => { sb(.25, 14, .25, "#59636d", q[0], 7, q[1]); sb(.3, .3, 1.8, "#e8e8e8", q[0], 14.2, q[1], 0, { emissive: "#fff3cf", emissiveIntensity: 1.3 }); });
+  for (let k = 0; k < 18; k++) { const x = -90 + k * 10.5, z = -34 + (k % 3) * 5; CY(.25, 2.4, "#6b4a2b", x, 1.2, z, null, {}, 6); const f = new THREE.Mesh(new THREE.SphereGeometry(2 + (k % 3) * .5, 10, 8), mat(["#4f7a3f", "#5b8a47", "#3f6b36"][k % 3], { roughness: 1 })); f.position.set(x, 3.8, z); f.castShadow = true; scene.add(f); }
+  ["#c0281f", "#1f4fa8", "#e9e9e9", "#2b2b2b", "#2b8a5a", "#d9a000"].forEach((c, k) => { const x = 42 + (k % 3) * 3.4, z = -26 + Math.floor(k / 3) * 6; sb(1.8, .6, 4.2, c, x, .65, z); sb(1.6, .55, 2.2, c, x, 1.2, z - .2); sb(1.62, .4, 2.0, "#1b2a3a", x, 1.25, z - .2); [-.8, .8].forEach(dx => [-1.3, 1.3].forEach(dz => sb(.2, .6, .6, "#17191c", x + dx, .3, z + dz))); });
+  sign("EMPLOYEE PARKING", 46, 3.0, -30, 5, { h: 64, fs: 42, bg: "#1e3a6e" });
+}
+/* ---- per-frame helpers ---- */
+const qIdx = {}; let trucksAt = {};
+function updateTrucks(dt, T) {
+  const cnt = {}; FLOW.forEach(sh => { if (!sh.g) mkShipTruck(sh); const t = target(sh), g = sh.g, u = g.userData; let z = t.z;
+    if (sh.st == 0) { const key = sh.dir + (sh.lane); cnt[key] = (cnt[key] || 0); z += cnt[key] * 24; cnt[key]++; }
+    const dz = z - g.position.z, dx = t.x - g.position.x, d = Math.hypot(dx, dz), sp = (Math.abs(dz) > 12 ? 11 : 4 + Math.abs(dz) * .5) * dt;
+    if (d > .03) { const s = Math.min(d, sp); g.position.x += dx / d * s; g.position.z += dz / d * s; u.wheels.forEach(w => w.rotation.x += (dz / d * s) / .5); }
+    const open = dockOpen(sh) && Math.abs(g.position.z - Z_DOCK) < .6; u.dopen = (u.dopen || 0) + ((open ? 1 : 0) - (u.dopen || 0)) * Math.min(1, dt * 2.2);
+    u.leafL.rotation.y = -u.dopen * Math.PI / 2; u.leafR.rotation.y = u.dopen * Math.PI / 2;
+    g.visible = g.position.z < 118 && !(sh.dir == "in" ? sh.st >= 4 : sh.st >= 5 && sh.age > 3);
+    const pt = zp(sh.pn), pallets = sh.dir == "in" ? sh.n : Math.max(1, Math.ceil(sh.n / pt.unit)), hex = catc(pt.cat);
+    const cnt2 = sh.dir == "in" ? (sh.st <= 1 ? pallets : sh.st == 2 ? Math.max(0, pallets - Math.ceil((sh.age + 1) * pallets / 3)) : 0) : (sh.st == 3 ? Math.min(12, Math.ceil(pallets * Math.min(1, (sh.age + 1) / 3))) : sh.st == 4 ? Math.min(12, pallets) : 0);
+    u.loads.forEach((p, k) => { const on = k < Math.min(12, cnt2); if (p.visible != on) p.visible = on; if (on && p.userData.hex != hex) { p.userData.hex = hex; p.userData.c.material = mat(hex); } });
+    u.tag.set(sh.id + " · " + sh.pn, sh.dir == "in" ? "#1e3a6e" : "#a8451a"); u.tag.s.visible = signsG.visible && g.position.z < 70; });
+}
+function mkShipTruck(sh) {
+  const paints = ["#eceff1", "#dfe5ea", "#c9d1d8"], cabs = ["#1f4fa8", "#c0281f", "#2b8a5a", "#59636d", "#7a3fa8", "#e0a526", "#0f6e8c"], h = [...sh.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const g = mkTrailerOnly(paints[h % 3], true, cabs[h % 7]); const t = target(sh); g.position.set(t.x, 0, t.z); scene.add(g); sh.g = g;
+}
+function updateLanes() {
+  const used = Array(8).fill(null).map(() => []);
+  FLOW.forEach(sh => { const pt = zp(sh.pn); let lane = null, n = 0;
+    if (sh.dir == "in" && (sh.st == 2 || sh.st == 3) && sh.door != null) { lane = sh.door; n = sh.st == 3 ? sh.n : Math.min(sh.n, Math.ceil((sh.age + 1) * sh.n / 3)); }
+    else if (sh.dir == "out" && sh.st >= 2 && sh.st <= 3) { lane = 4 + (sh.door != null ? sh.door : sh.lane); n = Math.max(1, Math.ceil(sh.n / pt.unit)); }
+    if (lane != null) used[lane].push({ sh, n, hex: catc(pt.cat) }); });
+  LANEP.forEach((list, li) => { let k = 0, tag = ""; used[li].forEach(u => { for (let j = 0; j < u.n && k < 6; j++, k++) { const g = list[k]; g.visible = true; if (g.userData.hex != u.hex) { g.userData.hex = u.hex; g.userData.c.material = mat(u.hex); } } tag += (tag ? " + " : "") + u.sh.id + " ×" + u.n; });
+    for (; k < 6; k++) list[k].visible = false; const lt = laneTags[li]; lt.s.visible = !!used[li].length && signsG.visible; if (lt.last != tag) { lt.last = tag; const q = lt.c.getContext("2d"); q.clearRect(0, 0, 384, 96); q.fillStyle = li < 4 ? "#1e3a6e" : "#a8451a"; q.fillRect(0, 0, 384, 96); q.fillStyle = "#fff"; q.textAlign = "center"; q.textBaseline = "middle"; q.font = "700 38px " + FONT; q.fillText(tag, 192, 50); lt.t.needsUpdate = true; } });
+  DOORS.forEach((d, i) => { const dir = i < 4 ? "in" : "out"; d.want = FLOW.some(sh => sh.dir == dir && sh.door == (i % 4) && dockOpen(sh)) ? 1 : 0; });
+}
+function animateLive(dt, T) {
+  vehicles.forEach(v => { v.update(dt); if (v.watch) v.watch(); });
+  walkers.forEach(w => { w.g.position.x += w.dir * w.v * dt; if (w.g.position.x > w.hi || w.g.position.x < w.lo) { w.dir *= -1; w.g.position.x = Math.max(w.lo, Math.min(w.hi, w.g.position.x)); } w.g.rotation.y = w.dir > 0 ? 0 : Math.PI; const s = Math.sin(T * 7) * .5; w.g.userData.legs[0].rotation.z = s; w.g.userData.legs[1].rotation.z = -s; w.g.position.y = Math.abs(Math.sin(T * 7)) * .02; });
+  DOORS.forEach(d => { d.open += (d.want - d.open) * Math.min(1, dt * 1.6); d.g.position.y = d.open * 4.1; d.mr.emissiveIntensity = (1 - d.open) * 1.5; d.mg.emissiveIntensity = d.open > .6 ? 1.6 : 0; });
+  if (BELT.tex) { BELT.tex.offset.x -= dt * .25; BELT.items.forEach(m => { m.position.x += dt * 1.1; if (m.position.x > BELT.x1) m.position.x = BELT.x0; }); }
+}
+/* ================= UI PANELS, VOR RESCUE ================= */
+function kpis() {
+  const full = pal.filter(p => p.st == "full"), resv = pal.filter(p => p.st == "resv").length, empty = CAP - full.length - resv, cube = full.reduce((a, p) => a + p.fill, 0) / CAP * 100;
+  const low = parts.filter(p => p.status == "low").length, over = parts.filter(p => p.status == "over").length, open = VOR.filter(v => v.st < 2).length;
+  const inb = FLOW.filter(f => f.dir == "in" && f.st < 4), outb = FLOW.filter(f => f.dir == "out" && f.st < 5);
+  const Kp = [["Location occupancy", Math.round(full.length / CAP * 100) + "%", full.length + " full · " + resv + " reserved · " + empty + " empty", full.length / CAP * 100], ["Cube utilization", Math.round(cube) + "%", "Average fill × occupancy", cube],
+    ["Inbound pipeline", inb.length + " shipments", inb.filter(f => f.st == 0).length + " on the way · " + inb.filter(f => f.st > 0).length + " on site · " + inb.reduce((a, f) => a + f.n, 0) + " pallets"],
+    ["Outbound pipeline", outb.length + " orders", outb.filter(f => f.st == 4).length + " on the way · " + shipped + " shipped today · " + open + " VOR open"], ["Needs attention", low + " low · " + over + " over", "Part numbers vs min and max"]];
+  $("kpis").innerHTML = Kp.map(k => '<div class="k"><span>' + k[0] + "</span><b>" + k[1] + "</b><span>" + k[2] + "</span>" + (k[3] != null ? '<div class="bar"><div style="width:' + k[3] + '%"></div></div>' : "") + "</div>").join("");
+  $("zones").innerHTML = Object.keys(ZN).map(k => { const t = pal.filter(p => ROWS[p.r].zone == k).length, o = pal.filter(p => ROWS[p.r].zone == k && p.st != "empty").length, u = Math.round(o / t * 100);
+    return '<div class="zone"><span>' + ZN[k] + '</span><div class="bar" style="margin:0"><div style="width:' + u + "%;background:" + (u > 85 ? css("--low") : u > 70 ? css("--over") : css("--ok")) + '"></div></div><span>' + u + "%</span></div>"; }).join("");
+}
+const SI = ["On the way", "At gate", "Unloading", "In receiving", "Stored ✓"], SO = ["Allocated", "Picking", "Staged", "Loading", "On the way", "Delivered ✓"];
+function flowUI() {
+  $("flow").innerHTML = FLOW.map(f => { const L = f.dir == "in" ? SI : SO, pc = Math.round(f.st / (L.length - 1) * 100), c = f.dir == "in" ? "var(--acc)" : "var(--c1)";
+    const eta = f.dir == "in" && f.st == 0 ? " · ETA " + f.eta + " min" : f.dir == "out" && f.st == 4 ? " · ETA " + (f.eta / 60).toFixed(1) + " h" : "";
+    const dr = f.door != null && (f.dir == "in" && f.st == 2 || f.dir == "out" && f.st == 3) ? " · D" + ((f.dir == "in" ? 62 : 66) + f.door) : "";
+    return '<div class="fr"><b style="color:' + c + '">' + (f.dir == "in" ? "⬇" : "⬆") + " " + f.id + "</b><div>" + f.pn + " · " + (f.dir == "in" ? f.n + " pallets · " + f.who : f.n + " pcs → " + f.who) + '<div class="bar"><div style="width:' + pc + "%;background:" + c + '"></div></div></div><span class="note" style="text-align:right">' + L[f.st] + eta + dr + "</span></div>"; }).join("");
+}
+function decUI() {
+  const D = decide();
+  $("dec").innerHTML = D.length ? D.slice(0, 6).map((d, i) => '<div class="dc"><div><b>' + d.t + "</b><small>" + d.w + '</small></div><button class="btn" data-d="' + i + '">Approve</button></div>').join("") + (D.length > 6 ? '<p class="note">+' + (D.length - 6) + " more pending</p>" : "") : '<p class="note">No pending decisions.</p>';
+  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { D[+b.dataset.d].a(); refresh(); });
+}
+function logUI() { $("log").innerHTML = log.slice(0, 16).map(l => "<li><time>" + l.t + "</time><span>" + l.x + "</span></li>").join(""); }
+function card() {
+  const el = $("card"); let pt, p = null;
+  if (selPal != null) { p = pal[selPal]; pt = parts[p.part]; } else if (selPart != null) pt = parts[selPart];
+  $("hudSel").innerHTML = p ? "Selected <b>" + p.loc + "</b>" : pt ? "Selected <b>" + pt.pn + "</b>" : "";
+  if (p && p.st != "full") { el.innerHTML = "<h2>Location " + p.loc + '</h2><div class="pn">' + (p.st == "empty" ? "Empty" : "Reserved") + '</div><p class="note">' + (p.st == "empty" ? "Free slot (rated load " + LIM[ROWS[p.r].kind] + " kg), available for putaway or reslotting. Use the Free space tab to see what fits." : "Reserved for " + p.rsv + " (" + parts[p.part].pn + "). Waiting for goods to arrive.") + "</p>"; return; }
+  if (!pt) { el.innerHTML = '<h2>Pallet details</h2><p class="note">Click any pallet or bin in the 3D model, or search a part number, to see its location, quantity and stock status.</p>'; return; }
+  const locs = pal.map((x, i) => [x, i]).filter(a => a[0].part == pt.id && a[0].st == "full"), pct = Math.min(100, pt.tot / (pt.maxP * pt.unit) * 100);
+  el.innerHTML = "<h2>" + (p ? "Location " + p.loc : "Part located") + '</h2><div class="pn">' + pt.pn + "</div><div>" + pt.name + '</div><p style="margin:8px 0"><span class="st" style="background:' + stc(pt.status) + '">' + STL[pt.status] + "</span></p>" +
+    (p ? '<div class="row"><span>Qty at this location</span><b>' + p.qty + " / " + pt.unit + '</b></div><div class="row"><span>Load · rated limit</span><b>' + Math.round(p.qty * pt.kg) + " kg · " + LIM[ROWS[p.r].kind] + ' kg</b></div><div class="row"><span>Room left in slot</span><b>' + Math.max(0, Math.min(pt.unit, Math.floor(LIM[ROWS[p.r].kind] / pt.kg)) - p.qty) + " units</b></div>" : "") + (p && p.al ? '<div class="row"><span>Allocated to</span><b>' + p.al + "</b></div>" : "") +
+    '<div class="row"><span>Total on hand</span><b>' + fmt(pt.tot) + ' pcs</b></div><div class="row"><span>Locations · min–max</span><b>' + pt.n + " · " + pt.minP + "–" + pt.maxP + '</b></div><div class="row"><span>Zone</span><b>' + ZN[pt.zone] + '</b></div><div class="row"><span>Supplier</span><b>' + pt.sup + '</b></div><div class="row"><span>Picks per week</span><b>' + pt.picks + '</b></div>' +
+    '<div class="bar" style="height:8px"><div style="width:' + pct + "%;background:" + stc(pt.status) + '"></div></div><div class="chipsw">' + locs.slice(0, 40).map(a => '<button class="chip" data-i="' + a[1] + '" aria-pressed="' + (a[1] == selPal) + '">' + a[0].loc + "</button>").join("") + (locs.length > 40 ? '<span class="note">+' + (locs.length - 40) + " more</span>" : "") + "</div>";
+  el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { pick(+b.dataset.i); selPart = pt.id; recolor(); flyTo(+b.dataset.i); card(); });
+}
+function setFinder(rec, free) {
+  if (!gF1) return; const put = (m, list) => { for (let i = 0; i < pal.length; i++) m.setMatrixAt(i, _Z); list.forEach(i => { const p = pal[i], r = ROWS[p.r], gh = r.kind == "bin" ? .3 : p.gh; _M.compose(_V.set(p.x, p.y + gh / 2, p.z), _Q, _S.set(p.w, gh, p.dp)); m.setMatrixAt(i, _M); }); m.instanceMatrix.needsUpdate = true; };
+  put(gF1, free); put(gF2, rec);
+}
+function finderRun(quiet) {
+  const pt = parts[+$("fsPart").value], need = Math.max(1, Math.floor(+$("fsQty").value || 1)), cp = slotCap(pt), el = $("fsOut"), kind = ZK[pt.zone];
+  const rows = new Set(pal.filter(p => p.st != "empty" && p.part == pt.id).map(p => p.r)), free = [], zoneAll = pal.filter(p => ROWS[p.r].zone == pt.zone).length;
+  pal.forEach((p, i) => { if (p.st == "empty" && ROWS[p.r].zone == pt.zone) free.push(i); });
+  const sc = i => { const p = pal[i], r = ROWS[p.r]; return Math.abs(p.x - r.lane) + Math.abs(r.az - MAINZ) * .5 + (rows.has(p.r) ? -6 : 0) + (r.kind == "heavy" ? p.l * 4 : p.l * (pt.picks > 100 ? 2 : .5)); };
+  const ranked = free.slice().sort((a, b) => sc(a) - sc(b)), rec = []; let left = need;
+  for (const i of ranked) { if (left <= 0) break; const u = Math.min(cp.n, left); rec.push({ i, u }); left -= u; }
+  const placed = need - left, totUnits = free.length * cp.n, slotsNeeded = Math.ceil(need / cp.n);
+  const ok = left <= 0;
+  const rowT = ROWS.map((r, ri) => ({ r, ri })).filter(o => o.r.zone == pt.zone).map(o => { const f = free.filter(i => pal[i].r == o.ri).length; return '<div class="row"><span>Row ' + o.r.n + "</span><span>" + f + " free slots · " + fmt(f * cp.n) + " units · " + fmt(Math.round(f * cp.n * pt.kg)) + " kg</span></div>"; }).join("");
+  const verdict = '<div class="verdict ' + (ok ? "ok" : "bad") + '">' + (ok ? need + " units (" + Math.round(need * pt.kg) + " kg) fit in " + rec.length + " slot" + (rec.length > 1 ? "s" : "") + "." : "Only " + placed + " of " + need + " units fit. " + left + " units have no free slot in this zone. Reslot or expand.") + "</div>";
+  const recL = "<h2>Recommended slots</h2>" + rec.slice(0, 6).map((o, k) => '<div class="fsl" data-f="' + o.i + '"><i>' + (k + 1) + "</i><span>" + pal[o.i].loc + "<br><small>" + (rows.has(pal[o.i].r) ? "next to same part" : "nearest free") + "</small></span><b>" + o.u + " units · " + Math.round(o.u * pt.kg) + " kg</b></div>").join("") + (rec.length > 6 ? '<p class="note">+' + (rec.length - 6) + " more slots</p>" : "");
+  el.innerHTML = verdict +
+    '<div class="row"><span>One slot takes</span><b>' + cp.n + " units · " + Math.round(cp.n * pt.kg) + " kg</b></div>" +
+    '<div class="row"><span>Limited by</span><b>' + cp.bind + " (space " + cp.byS + " units, " + cp.lim + " kg = " + cp.byW + " units)</b></div>" +
+    '<div class="row"><span>Free slots in ' + ZN[pt.zone].toLowerCase() + "</span><b>" + free.length + " of " + zoneAll + " (" + Math.round(free.length / zoneAll * 100) + "%)</b></div>" +
+    '<div class="row"><span>Free capacity for this part</span><b>' + fmt(totUnits) + " units · " + fmt(Math.round(totUnits * pt.kg)) + " kg</b></div>" + recL + "<h2>Free space by row</h2>" + rowT;
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { const i = +b.dataset.f; flyTo(i); G.r = 22; });
+  selPart = null; selPal = null; selPals = new Set(); setFinder(rec.map(o => o.i), free);
+  if (rec.length) { const p = pal[rec[0].i], hh = ROWS[p.r].kind == "bin" ? .3 : p.gh; sel.visible = true; sel.scale.set(p.w + .1, hh, p.dp + .1); sel.position.set(p.x, p.y + hh / 2, p.z); if (!quiet) { flyTo(rec[0].i); G.r = 30; G.ph = 1.0; } } else sel.visible = false;
+  recolor(); $("hudSel").innerHTML = "Free space for <b>" + pt.pn + "</b>";
+}
+$("fsPart").innerHTML = parts.map(p => '<option value="' + p.id + '">' + p.pn + " · " + p.name + "</option>").join("");
+$("fsPart").value = parts.findIndex(p => p.pn == "PN-50044"); $("fsQty").value = 60;
+$("fsPart").onchange = () => finderRun(); $("fsQty").oninput = () => finderRun(); $("fsQty").addEventListener("keydown", e => e.stopPropagation());
+function refresh() { recompute(); if (fsOn) finderRun(true); kpis(); flowUI(); decUI(); recolor(); updateLanes(); followOpts(); if (selPal != null || selPart != null) card(); }
+function setTab(n) { document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab == n)); ["det", "fs", "vor", "act"].forEach(k => $("p-" + k).hidden = k != n); const was = fsOn; fsOn = n == "fs"; if (fsOn) finderRun(); else if (was) { setFinder([], []); selPals = null; recolor(); } }
+let fsOn = false;
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
+$("pl").innerHTML = parts.map(p => '<option value="' + p.pn + '">' + p.name + "</option>").join("");
+
+/* ---- selection ---- */
+function pick(i) {
+  selPal = i; selPart = null; selPals = null; const p = pal[i], r = ROWS[p.r], hh = r.kind == "bin" ? p.h + .08 : p.st == "full" ? p.h + .2 : p.gh;
+  sel.visible = true; sel.scale.set(p.w + .1, hh, p.dp + .1); sel.position.set(p.x, p.y + hh / 2, p.z); setTab("det"); card(); recolor();
+}
+function clearSel() { selPart = selPal = null; selPals = null; setFinder([], []); if (sel) sel.visible = false; $("q").value = ""; recolor(); card(); }
+function search() {
+  const v = $("q").value.trim().toLowerCase(); if (!v) return; const pt = parts.find(p => p.pn.toLowerCase() == v) || parts.find(p => (p.pn + " " + p.name).toLowerCase().includes(v)); if (!pt) return;
+  const i = pal.findIndex(p => p.part == pt.id && p.st == "full"); if (i < 0) { addLog(pt.pn + ": no stock on hand"); return; } pick(i); selPart = pt.id; flyTo(i); recolor(); card();
+}
+$("q").addEventListener("change", search); $("q").addEventListener("keydown", e => { if (e.key == "Enter") search(); e.stopPropagation(); }); $("clr").onclick = clearSel;
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x == b)); recolor(); });
+const tog = (id, fn) => $(id).onclick = e => { const on = e.currentTarget.getAttribute("aria-pressed") != "true"; e.currentTarget.setAttribute("aria-pressed", on); fn(on); };
+tog("tFloor", on => { if (floorHeat) floorHeat.visible = on; }); tog("tRoof", on => { if (roofM) { roofM.side = on ? THREE.DoubleSide : THREE.FrontSide; roofM.opacity = on ? .7 : .55; roofM.needsUpdate = true; } }); tog("tSigns", on => { if (signsG) signsG.visible = on; });
+$("auto").onclick = e => { auto = !auto; e.currentTarget.setAttribute("aria-pressed", auto); };
+function setPaused(p) { paused = p; $("sPause").setAttribute("aria-pressed", p); $("sPause").textContent = p ? "Resume" : "Pause"; $("live").classList.toggle("paused", p); sched(); }
+$("sPause").onclick = () => setPaused(!paused);
+document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { simSpeed = +b.dataset.sp; document.querySelectorAll("[data-sp]").forEach(x => x.setAttribute("aria-pressed", x == b)); if (paused) setPaused(false); else sched(); });
+
+/* ---- VOR rescue: locate parts, plan route, forklift run ---- */
+let routeG = null, beac = null, rv = null, rvRun = null;
+function clearRoute() { [routeG, beac].forEach(g => g && scene.remove(g)); routeG = beac = null; selPals = null; recolor(); }
+function vorUI() {
+  $("vor").innerHTML = VOR.map((v, i) => '<div class="vor"><b>' + v.id + "</b> · " + v.who + "<small>" + v.pns.join(", ") + "</small>" + (v.st == 0 ? '<button class="btn" data-o="' + i + '">Dispatch rescue → D' + v.dn + "</button>" : v.st == 1 ? '<small style="color:var(--acc)">Picking ' + v.n + "/" + v.pns.length + ". Forklift on the route.</small>" : '<small style="color:var(--ok)">✓ Staged at dock D' + v.dn + " in " + v.t + " s</small>") + "</div>").join("");
+  document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => dispatch(+b.dataset.o));
+}
+function dispatch(i) {
+  if (rvRun) return; const o = VOR[i]; clearRoute(); selPart = selPal = null; sel.visible = false; setTab("vor");
+  const picks = o.pns.map(pn => { const pt = parts.find(p => p.pn == pn); let b = -1; pal.forEach((p, k) => { if (p.st == "full" && p.part == pt.id && (b < 0 || p.qty > pal[b].qty)) b = k; }); return b; }).filter(k => k >= 0);
+  picks.sort((a, b) => ROWS[pal[a].r].lane - ROWS[pal[b].r].lane || pal[a].z - pal[b].z); selPals = new Set(picks);
+  const pts = [{ x: 2, z: 13 }, { x: 2, z: MAINZ }], marks = [];
+  picks.forEach(k => { const p = pal[k], r = ROWS[p.r]; pts.push({ x: r.lane, z: MAINZ }, { x: r.lane, z: r.az }, { x: p.x, z: r.az, f: p.y + .1 }, { x: p.x, z: r.az + r.face * .65, face: r.face > 0 ? FACE_S : FACE_N, slow: true, ld: true, hex: catc(parts[p.part].cat), w: .5 }); marks.push({ i: pts.length - 1, k }); pts.push({ x: p.x, z: r.az, f: .3 }, { x: r.lane, z: r.az }, { x: r.lane, z: MAINZ }); });
+  pts.push({ x: 2, z: MAINZ }, { x: 2, z: 13 }, { x: o.dock, z: 13 }, { x: o.dock, z: 17.2, ld: false, w: .8, f: 0 }, { x: o.dock, z: 13 }, { x: 2, z: 13 });
+  routeG = new THREE.Group(); const rm = new THREE.MeshBasicMaterial({ color: lc(css("--acc")), toneMapped: false });
+  for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); if (L < .05) continue; const s = new THREE.Mesh(UG, rm); s.scale.set(dz == 0 ? L + .3 : .3, .05, dx == 0 ? L + .3 : .3); s.position.set((a.x + b.x) / 2, .12, (a.z + b.z) / 2); routeG.add(s); } scene.add(routeG);
+  beac = new THREE.Group(); picks.forEach(k => { const p = pal[k], c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, 10, 8), new THREE.MeshBasicMaterial({ color: lc(css("--acc")), transparent: true, opacity: .55, toneMapped: false })); c.position.set(p.x, p.y + 5, p.z); beac.add(c); }); scene.add(beac);
+  if (!rv) rv = new Veh("VOR rescue", "reach", "#e0602a", 2, 13, 0, 7); rv.g.visible = true; rv.x = 2; rv.z = 13; rv.fork = rv.ft = 0; o.st = 1; o.n = 0; const t0 = performance.now(); rvRun = o;
+  const done = new Set(); rv.watch = () => { marks.forEach(m => { if (!done.has(m.k) && rv.pi > m.i) { done.add(m.k); const p = pal[m.k]; p.qty = Math.max(1, p.qty - Math.max(1, Math.round(p.qty * .3))); picksToday++; o.n++; addLog("Picked " + parts[p.part].pn + " @ " + p.loc); recompute(); kpis(); vorUI(); if (selPal != null) card(); } }); };
+  rv.go(pts, false, () => { o.st = 2; o.t = Math.round((performance.now() - t0) / 1000 / Math.max(1, simSpeed)); rvRun = null; rv.watch = null; rv.g.visible = false; recompute(); addLog(o.id + " staged at D" + o.dn + ", ready to load"); vorUI(); kpis(); recolor(); setTimeout(clearRoute, 4000); });
+  recolor(); vorUI(); kpis(); G.tx = 0; G.ty = 1; G.tz = -2; G.r = 80; G.th = .45; G.ph = .85; addLog("Dispatch " + o.id + ": " + picks.length + " picks, route planned to D" + o.dn);
+}
+/* ---- ticking ---- */
+let tmr = null;
+function tick() {
+  progress(); let i, n = 0; do { i = Math.floor(rnd() * pal.length); n++; } while (pal[i].st != "full" && n < 400);
+  const p = pal[i], pt = parts[p.part], q = Math.max(1, Math.round(p.qty * .08)); if (p.st == "full" && p.qty - q >= 3 && !p.al && rnd() < .5) { p.qty -= q; picksToday++; addLog("Pick −" + q + " " + pt.pn + " ← " + p.loc); }
+  if (auto) { const D = decide(); if (D[0]) D[0].a(); } $("clock").textContent = "Shift clock " + clockStr(); refresh();
+}
+function sched() { clearTimeout(tmr); if (!paused) tmr = setTimeout(() => { tick(); sched(); }, 3200 / simSpeed); }
+/* ================= CAMERA, NAVIGATION, MINIMAP, MAIN LOOP ================= */
+const S = { tx: 0, ty: 1, tz: 2, r: 100, th: .45, ph: .8 }, G = Object.assign({}, S);
+const PRESETS = [["Overview", { tx: 0, ty: 1, tz: 2, r: 100, th: .45, ph: .8 }], ["Dock wall", { tx: 0, ty: 2, tz: 26, r: 58, th: .12, ph: 1.2 }], ["Receiving", { tx: -18, ty: 1, tz: 12, r: 30, th: .35, ph: .95 }], ["High bay", { tx: -24, ty: 3.5, tz: -16, r: 26, th: Math.PI / 2 - .15, ph: 1.28 }],
+  ["Heavy", { tx: -1, ty: 2, tz: -15, r: 30, th: -.35, ph: 1.0 }], ["Bins", { tx: 18, ty: 1.5, tz: -18, r: 22, th: .25, ph: 1.0 }], ["Pack & ship", { tx: 6, ty: 1, tz: 4, r: 38, th: -.2, ph: .9 }], ["Yard", { tx: 0, ty: 2, tz: 56, r: 76, th: .1, ph: 1.15 }], ["Plan", { tx: 0, ty: 0, tz: 0, r: 105, th: 0, ph: .05 }]];
+let follow = null;
+function goPreset(i) { follow = null; $("follow").value = ""; Object.assign(G, PRESETS[i][1]); $("camTxt").textContent = PRESETS[i][0]; document.querySelectorAll("#presets .chip").forEach((c, k) => c.setAttribute("aria-pressed", k == i)); }
+$("presets").innerHTML = PRESETS.map((p, i) => '<button class="chip" data-p="' + i + '" aria-pressed="' + (i == 0) + '">' + p[0] + "<kbd>" + (i + 1) + "</kbd></button>").join("");
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => goPreset(+b.dataset.p));
+function flyTo(i) { const p = pal[i]; follow = null; $("follow").value = ""; G.tx = p.x; G.ty = p.y + 1; G.tz = p.z; G.r = 13; G.ph = 1.15; G.th = ROWS[p.r].face > 0 ? Math.PI * 0 + .25 : Math.PI + .25; $("camTxt").textContent = "Focused on " + p.loc; }
+function followOpts() {
+  const sel = $("follow"), cur = sel.value, opts = ['<option value="">Free camera</option>'].concat(vehicles.filter(v => v.g.visible).map((v, i) => '<option value="v:' + vehicles.indexOf(v) + '">' + v.name + "</option>"), FLOW.filter(s => s.g && s.g.visible && s.st < 4).map(s => '<option value="s:' + s.id + '">Truck ' + s.id + "</option>"));
+  const h = opts.join(""); if (sel.dataset.h != h) { sel.innerHTML = h; sel.dataset.h = h; sel.value = [...sel.options].some(o => o.value == cur) ? cur : ""; }
+}
+$("follow").onchange = e => { const v = e.target.value; if (!v) { follow = null; return; } const [k, id] = v.split(":"); follow = k == "v" ? { get: () => vehicles[+id] && { x: vehicles[+id].x, z: vehicles[+id].z } } : { get: () => { const s = FLOW.find(f => f.id == id); return s && s.g ? { x: s.g.position.x, z: s.g.position.z + 8 } : null; } }; G.r = Math.min(G.r, 26); G.ph = Math.min(G.ph, 1.1); $("camTxt").textContent = "Following " + e.target.selectedOptions[0].text; };
+function theme() {
+  if (!R) return; const d = isDark(), bg = new THREE.Color(css("--stage")); scene.background = bg; scene.fog = new THREE.Fog(lc(css("--stage")), 240, 560);
+  hemi.intensity = d ? .35 : .7; sun.intensity = d ? .55 : 1.15; sun.color.set(d ? 0xbfd0ff : 0xfff4e0); R.toneMappingExposure = d ? .95 : 1.05;
+  groundM.color = lc(d ? "#1d2b20" : "#7e8f74"); floorM.color = lc(d ? "#8e959c" : "#ffffff"); apronM.color = lc(d ? "#7d848a" : "#d3d7da"); redraws.forEach(f => f()); recolor();
+}
+function resize() { if (!R) return; const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+
+/* ---- input ---- */
+const ray = new THREE.Raycaster(), mp = new THREE.Vector2(), keys = {}; let drag = null, moved = 0, hoverQ = null; const pts = new Map(); let pinch0 = 0;
+function ndc(e) { const r = cv.getBoundingClientRect(); mp.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mp, cam); }
+function hit(e) { ndc(e); const h = ray.intersectObjects(PICK, false).filter(x => { const p = pal[x.instanceId]; return p && (x.object == gE ? p.st == "empty" : x.object == gR ? (p.st == "resv" || p.pend) : p.st == "full" && !p.pend); })[0]; return h ? h.instanceId : null; }
+function ground(e) { ndc(e); const t = -ray.ray.origin.y / ray.ray.direction.y; return t > 0 ? ray.ray.at(t, new THREE.Vector3()) : null; }
+function pan(dx, dy) { const k = S.r * .77 / Math.max(300, cv.clientHeight), rx = Math.cos(S.th), rz = -Math.sin(S.th), fx = -Math.sin(S.th), fz = -Math.cos(S.th); G.tx -= rx * dx * k - fx * dy * k; G.tz -= rz * dx * k - fz * dy * k; follow = null; }
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => { cv.focus({ preventScroll: true }); cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }; moved = 0; $("tip").hidden = true; if (pts.size == 2) { const a = [...pts.values()]; pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); } });
+cv.addEventListener("pointermove", e => {
+  const pr = pts.get(e.pointerId);
+  if (pr) { const dx = e.clientX - pr.x, dy = e.clientY - pr.y; moved += Math.abs(dx) + Math.abs(dy);
+    if (pts.size == 2) { pr.x = e.clientX; pr.y = e.clientY; const a = [...pts.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (pinch0 > 0) G.r = Math.max(6, Math.min(180, G.r * pinch0 / d)); pinch0 = d; pan(dx / 2, dy / 2); return; }
+    if (drag && (drag.b == 2 || drag.b == 1 || drag.sh)) pan(dx, dy); else { G.th -= dx * .006; G.ph = Math.max(.05, Math.min(1.5, G.ph - dy * .005)); }
+    pr.x = e.clientX; pr.y = e.clientY; return; }
+  if (e.pointerType == "mouse") hoverQ = { x: e.clientX, y: e.clientY };
+});
+const up = e => { const was = pts.size == 1; pts.delete(e.pointerId); if (was && moved < 5 && drag && drag.b == 0 && e.type == "pointerup") { const i = hit(e); if (i != null) pick(i); else if (!drag.sh) { /* click on empty space keeps selection */ } } if (!pts.size) drag = null; pinch0 = 0; };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", () => { hoverQ = null; $("tip").hidden = true; });
+cv.addEventListener("wheel", e => { e.preventDefault(); const old = G.r, nr = Math.max(6, Math.min(180, old * Math.exp(e.deltaY * .0012))), g = ground(e); if (g && nr < old) { const f = (1 - nr / old) * .7; G.tx += (g.x - G.tx) * f; G.tz += (g.z - G.tz) * f; } G.r = nr; follow = null; }, { passive: false });
+cv.addEventListener("dblclick", e => { const g = ground(e); if (g) { G.tx = g.x; G.tz = g.z; G.ty = 1; G.r = Math.max(14, G.r * .55); follow = null; $("camTxt").textContent = "Focused point"; } });
+window.addEventListener("keydown", e => {
+  const t = e.target && e.target.tagName; if (t == "INPUT" || t == "SELECT" || t == "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
+  if (/^[1-9]$/.test(k)) { goPreset(+k - 1); return; } if (k == " ") { e.preventDefault(); setPaused(!paused); return; } if (k == "escape") { clearSel(); $("help").hidden = true; return; } if (k == "home" || k == "0") { goPreset(0); return; }
+  if ("wasdqerf+-=_".includes(k) || k.startsWith("arrow")) { keys[k] = true; e.preventDefault(); } });
+window.addEventListener("keyup", e => { delete keys[e.key.toLowerCase()]; }); window.addEventListener("blur", () => { for (const k in keys) delete keys[k]; });
+function applyKeys(dt) {
+  if (!Object.keys(keys).length) return; const sp = (G.r * .9 + 6) * dt; const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  if (f || r) { G.tx += (-Math.sin(G.th) * f + Math.cos(G.th) * r) * sp; G.tz += (-Math.cos(G.th) * f - Math.sin(G.th) * r) * sp; follow = null; }
+  if (keys.q) G.th -= 1.4 * dt; if (keys.e) G.th += 1.4 * dt; if (keys.r) G.ph = Math.max(.05, G.ph - .9 * dt); if (keys.f) G.ph = Math.min(1.5, G.ph + .9 * dt);
+  if (keys["+"] || keys["="]) G.r = Math.max(6, G.r * Math.exp(-1.2 * dt)); if (keys["-"] || keys._) G.r = Math.min(180, G.r * Math.exp(1.2 * dt));
+}
+const NAV = { up: () => pan(0, 40), down: () => pan(0, -40), left: () => pan(40, 0), right: () => pan(-40, 0), rotl: () => G.th -= .12, rotr: () => G.th += .12, zin: () => G.r = Math.max(6, G.r * .9), zout: () => G.r = Math.min(180, G.r * 1.1), tiltu: () => G.ph = Math.max(.05, G.ph - .08), tiltd: () => G.ph = Math.min(1.5, G.ph + .08), home: () => goPreset(0) };
+document.querySelectorAll("#np button").forEach(b => { let iv = null; const stop = () => { clearInterval(iv); iv = null; }; b.addEventListener("pointerdown", e => { e.preventDefault(); NAV[b.dataset.n](); if (b.dataset.n != "home") iv = setInterval(NAV[b.dataset.n], 70); }); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop)); });
+$("helpBtn").onclick = () => { const h = $("help"); h.hidden = !h.hidden; $("helpBtn").setAttribute("aria-expanded", !h.hidden); };
+/* ---- minimap ---- */
+const mc = $("mini"), mg = mc.getContext("2d"), MW = 80, MZ0 = -26, MZ1 = 30, MS = Math.min(mc.width / MW, mc.height / (MZ1 - MZ0));
+const mxp = x => (x + 40) * MS + (mc.width - MW * MS) / 2, mzp = z => (z - MZ0) * MS + (mc.height - (MZ1 - MZ0) * MS) / 2;
+function drawMini() {
+  const cs = getComputedStyle(document.documentElement); const ink3 = css("--ink3"), line = css("--line"), acc = css("--acc"); mg.clearRect(0, 0, mc.width, mc.height);
+  mg.fillStyle = css("--sf2"); mg.fillRect(0, 0, mc.width, mc.height); mg.fillStyle = css("--floor"); mg.fillRect(mxp(-36), mzp(-22), 72 * MS, 42 * MS); mg.strokeStyle = ink3; mg.lineWidth = 1.5; mg.strokeRect(mxp(-36), mzp(-22), 72 * MS, 42 * MS);
+  ROWS.forEach(r => { mg.fillStyle = r.kind == "bin" ? "#2d8a6b" : r.kind == "heavy" ? "#c9731f" : "#2d63c4"; mg.fillRect(mxp(r.x0), mzp(r.z - r.D / 2), r.bays * r.pw * MS, Math.max(2, r.D * MS)); });
+  [[-35.4, 2.2, 5.8, 6.2, "#7a8590"], [28.6, -6.6, 6.9, 10, "#4b5560"], [-35, -5, 9, 2.4, "#2b8a5a"], [-27, -2.1, 21, .9, "#1f4fa8"]].forEach(b => { mg.fillStyle = b[4]; mg.fillRect(mxp(b[0]), mzp(b[1]), b[2] * MS, b[3] * MS); });
+  DOORX.forEach((x, i) => { mg.fillStyle = i < 4 ? "#2a78d6" : "#e0602a"; mg.fillRect(mxp(x) - 4, mzp(20) - 2, 8, 4); });
+  FLOW.forEach(s => { if (s.g && s.g.visible && s.g.position.z < MZ1 + 14) { mg.fillStyle = s.dir == "in" ? "#2a78d6" : "#e0602a"; mg.fillRect(mxp(s.g.position.x) - 3, mzp(s.g.position.z), 6, Math.min(16, (MZ1 + 14 - s.g.position.z)) * MS * .5); } });
+  vehicles.forEach(v => { if (!v.g.visible) return; mg.fillStyle = "#f2c200"; mg.strokeStyle = "#000"; mg.lineWidth = .6; mg.beginPath(); mg.arc(mxp(v.x), mzp(v.z), 3, 0, 7); mg.fill(); mg.stroke(); });
+  if (selPal != null) { const p = pal[selPal]; mg.fillStyle = "#fff"; mg.strokeStyle = acc; mg.lineWidth = 2; mg.beginPath(); mg.arc(mxp(p.x), mzp(p.z), 4, 0, 7); mg.fill(); mg.stroke(); }
+  const cx = mxp(S.tx), cz = mzp(S.tz), a = Math.atan2(-Math.cos(S.th), -Math.sin(S.th)), fov = .7, L = Math.min(60, S.r * MS * .35 + 14);
+  mg.fillStyle = "rgba(74,147,234,.22)"; mg.strokeStyle = acc; mg.lineWidth = 1.5; mg.beginPath(); mg.moveTo(mxp(S.tx - Math.sin(S.th) * -S.r * .6), mzp(S.tz - Math.cos(S.th) * -S.r * .6)); const px = mxp(S.tx + Math.sin(S.th) * S.r * .5), pz = mzp(S.tz + Math.cos(S.th) * S.r * .5);
+  mg.moveTo(px, pz); mg.lineTo(px + Math.cos(a - fov) * L, pz + Math.sin(a - fov) * L); mg.lineTo(px + Math.cos(a + fov) * L, pz + Math.sin(a + fov) * L); mg.closePath(); mg.fill(); mg.stroke();
+  mg.fillStyle = acc; mg.beginPath(); mg.arc(cx, cz, 4, 0, 7); mg.fill();
+}
+let mdrag = false; const mset = e => { const r = mc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * mc.width, y = (e.clientY - r.top) / r.height * mc.height; G.tx = (x - (mc.width - MW * MS) / 2) / MS - 40; G.tz = (y - (mc.height - (MZ1 - MZ0) * MS) / 2) / MS + MZ0; follow = null; };
+mc.addEventListener("pointerdown", e => { mdrag = true; mc.setPointerCapture(e.pointerId); mset(e); }); mc.addEventListener("pointermove", e => { if (mdrag) mset(e); }); mc.addEventListener("pointerup", () => mdrag = false);
+/* ---- hover tooltip ---- */
+function runHover() {
+  if (!hoverQ || drag) return; const q = hoverQ; hoverQ = null; const i = hit(q), t = $("tip"); if (i == null) { t.hidden = true; cv.style.cursor = ""; return; }
+  const p = pal[i], pt = parts[p.part]; t.hidden = false; t.textContent = p.st == "full" ? pt.pn + " · " + p.loc + " · " + p.qty + " pcs" : p.loc + " · " + (p.st == "empty" ? "empty slot" : "reserved"); cv.style.cursor = "pointer";
+  const r = view.getBoundingClientRect(); t.style.left = Math.min(q.x - r.left + 12, r.width - 190) + "px"; t.style.top = (q.y - r.top + 12) + "px";
+}
+/* ---- main ---- */
+function start() {
+  if (R) { buildCore(); buildRacks(); buildStations(); buildLive(); flushSB(); theme(); resize(); new ResizeObserver(resize).observe(view);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(theme, 60)); new MutationObserver(() => setTimeout(theme, 60)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => redraws.forEach(f => f()));
+    FLOW.filter(f => f.dir == "out" && f.st < 2).forEach(alloc); { const s0 = FLOW.find(f => f.id == "IN-7733"); reserve(s0, plan(s0).s); } }
+  else { FLOW.filter(f => f.dir == "out" && f.st < 2).forEach(alloc); const s0 = FLOW.find(f => f.id == "IN-7733"); s0.slots = plan(s0).s; s0.slots.forEach(i => { pal[i].st = "resv"; pal[i].rsv = s0.id; pal[i].part = zp(s0.pn).id; }); }
+  refresh(); legend(); vorUI(); card(); logUI(); $("clock").textContent = "Shift clock " + clockStr(); sched();
+  if (!R) return; let last = performance.now(), T = 0, mt = 0;
+  (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt; const sdt = paused ? 0 : dt * Math.min(simSpeed, 4);
+    applyKeys(dt); animateLive(sdt, T); updateTrucks(sdt, T);
+    if (follow) { const f = follow.get(); if (f) { G.tx += (f.x - G.tx) * Math.min(1, dt * 4); G.tz += (f.z - G.tz) * Math.min(1, dt * 4); G.ty = 1.4; } }
+    G.ph = Math.max(.05, Math.min(1.5, G.ph)); G.r = Math.max(6, Math.min(180, G.r)); G.tx = Math.max(-80, Math.min(80, G.tx)); G.tz = Math.max(-60, Math.min(130, G.tz));
+    for (const k in S) S[k] += (G[k] - S[k]) * Math.min(1, dt * 8);
+    cam.position.set(S.tx + S.r * Math.sin(S.ph) * Math.sin(S.th), S.ty + S.r * Math.cos(S.ph), S.tz + S.r * Math.sin(S.ph) * Math.cos(S.th)); cam.lookAt(S.tx, S.ty, S.tz);
+    sun.position.set(S.tx - 45, 80, S.tz + 60).add(new THREE.Vector3(0, 0, 0)); sun.target.position.set(S.tx, 0, S.tz); sun.shadow.camera.left = -Math.min(80, S.r * .9 + 20); sun.shadow.camera.right = Math.min(80, S.r * .9 + 20); sun.shadow.camera.top = Math.min(66, S.r * .8 + 16); sun.shadow.camera.bottom = -Math.min(66, S.r * .8 + 16); sun.shadow.camera.updateProjectionMatrix();
+    runHover(); R.render(scene, cam); mt += dt; if (mt > .12) { mt = 0; drawMini(); } })(last);
+}
+window.__cdc = { pal, FLOW, parts, S, G, tick: () => tick(), stats: () => ({ pallets: pal.filter(p => p.st == "full").length, vehicles: vehicles.length, flow: FLOW.length }) };
+start();
+})();
+</script>
+</body></html>
