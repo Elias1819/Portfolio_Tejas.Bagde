@@ -1,5 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CDC Digital Twin | Tejas Bagde</title>
-<meta name="description" content="Interactive 3D digital twin of a truck-parts distribution center: stock, putaway, flow and VOR rescue. Illustrative data.">
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDC Digital Twin | Tejas Bagde</title>
+<meta name="description" content="Interactive 3D digital twin of a truck-parts distribution center: stock, putaway, order flow and VOR rescue. Illustrative data.">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0f1215">
+<meta property="og:type" content="website"><meta property="og:title" content="CDC Digital Twin | Tejas Bagde"><meta property="og:description" content="Interactive 3D digital twin of a truck-parts distribution center. Illustrative data."><meta property="og:image" content="https://elias1819.github.io/Portfolio_Tejas.Bagde/m/cdc.jpg"><meta property="og:url" content="https://elias1819.github.io/Portfolio_Tejas.Bagde/cdc/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d10'/%3E%3Ctext x='32' y='43' font-size='30' font-family='sans-serif' font-weight='700' fill='%23fff' text-anchor='middle'%3ETB%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -118,9 +122,17 @@ input[type=number] { background: var(--sf2); border: 1px solid var(--line); bord
 .nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--ink2); }
 @media (max-width: 1060px) { .main { grid-template-columns: minmax(0, 1fr); } .pane { max-height: none; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .mini canvas { width: 150px; height: 84px; } .np { grid-template-columns: repeat(4, 30px); } .np button { width: 30px; height: 30px; } .view { height: 62vh; } .fr { grid-template-columns: 80px 1fr; } .fr > span { grid-column: 1 / -1; } .zone { grid-template-columns: 90px 1fr 36px; } }
+.pf{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-16px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 14px;padding:10px max(16px, env(safe-area-inset-left, 0px));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.pf a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13px;display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--sf)}
+.pf a:hover{border-color:var(--acc);color:var(--acc)}
+.pf span{font-size:12px;color:var(--ink3)}
+.pf b{font-family:var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-size:13px}
+@media (max-width:640px){.pf span{display:none}}
 </style>
 
-</head><body>
+</head>
+<body>
+<div class="pf"><a href="../index.html">&larr; Back to portfolio</a><b>Tejas Bagde &middot; CDC Digital Twin</b><span>Simulated data for demonstration</span></div>
 <div class="wrap">
   <header class="top">
     <div>
@@ -210,7 +222,7 @@ input[type=number] { background: var(--sf2); border: 1px solid var(--line); bord
     <div class="panel"><h2>Flow board · incoming and outgoing</h2><div id="flow"></div></div>
     <div class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center">Decision engine <button class="btn" id="auto" aria-pressed="false" style="text-transform:none;letter-spacing:0">Autopilot</button></h2><div id="dec"></div></div>
   </div>
-  <p class="note">Layout follows a real parts CDC: numbered dock wall, selective pallet racking in a high bay, heavy-component racking, bin shelving for small parts, conveyor, pack and wrap stations, charging bay, workshop, WMS control room and a gated yard. Figures are illustrative. In production the scene binds to WMS and ERP feeds.</p>
+  <p class="note">Built by Tejas Bagde from a Warehouse Intelligence concept. Layout follows a real parts CDC: numbered dock wall, selective pallet racking in a high bay, heavy-component racking, bin shelving for small parts, conveyor, pack and wrap stations, charging bay, workshop, WMS control room and a gated yard. Figures are illustrative. In production the scene binds to WMS and ERP feeds.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
