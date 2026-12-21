@@ -1,0 +1,921 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LUNAR-R1 Crew Rover | Tejas Bagde</title>
+<meta name="description" content="Interactive 3D model of LUNAR-R1, a crew rover concept: frame, loads, cockpit and thermal layout. Solo project by Tejas Bagde.">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#04060a">
+<meta property="og:type" content="website"><meta property="og:title" content="LUNAR-R1 Crew Rover | Tejas Bagde"><meta property="og:description" content="Interactive 3D model of a crew rover concept."><meta property="og:image" content="https://elias1819.github.io/Portfolio_Tejas.Bagde/m/lunar.jpg"><meta property="og:url" content="https://elias1819.github.io/Portfolio_Tejas.Bagde/lunar/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d10'/%3E%3Ctext x='32' y='43' font-size='30' font-family='sans-serif' font-weight='700' fill='%23fff' text-anchor='middle'%3ETB%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<a class="pfb" href="../index.html">&larr; Back to portfolio</a>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+.pfb{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:30;padding:7px 13px;border-radius:99px;background:rgba(8,12,19,.84);border:1px solid rgba(130,170,220,.26);color:#e8eef6;font:600 12px system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(8px)}.pfb:hover{border-color:#5ff0e0;color:#5ff0e0}
+/* Layout: full-bleed WebGL viewport, light HUD chrome around it. One deliberate dark look (it is a night-sky scene). */
+:root{--bg:#04060a;--fg:#e8eef6;--mut:#8b98ab;--acc:#5ff0e0;--warn:#ffb000;--pn:rgba(8,12,19,.84);--ln:rgba(130,170,220,.26);--hd:"Space Grotesk",system-ui,sans-serif;--mo:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,"Segoe UI",sans-serif;overflow:hidden}
+canvas{display:block}
+.pn{position:absolute;background:var(--pn);border:1px solid var(--ln);border-radius:8px;backdrop-filter:blur(8px)}
+#hd{left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 12px);padding:10px 14px 11px;max-width:min(360px,calc(100% - 24px))}
+#hd h1{margin:0;font:600 20px var(--hd);letter-spacing:.04em}#hd h1 b{color:var(--acc);font-weight:600}
+#hd p{margin:3px 0 0;color:var(--mut);font-size:12px}
+#md{left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);padding:6px 12px;font-size:12px;white-space:nowrap}
+#bt{right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 12px);padding:6px;display:flex;gap:6px;flex-wrap:wrap;max-width:min(440px,calc(100% - 24px));justify-content:flex-end}
+button{background:transparent;color:var(--fg);border:1px solid var(--ln);border-radius:5px;padding:6px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--acc);color:#04120f;border-color:var(--acc)}
+#views{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);padding:5px;display:flex;gap:4px;max-width:calc(100% - 24px);overflow-x:auto}
+#views button{border:0;padding:6px 11px;white-space:nowrap}
+#pi{left:max(12px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 64px);width:min(380px,calc(100% - 24px));padding:10px 14px;display:none}
+#pi b{font:600 14px var(--hd)}#pi .kg{float:right;color:var(--warn);font:500 12px var(--mo)}#pi .id{color:var(--acc);font:500 11px var(--mo);margin-top:2px}#pi p{margin:6px 0 0;color:#cdd6e2}
+#tm{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding:7px 12px;display:flex;gap:14px;font:500 13px var(--mo)}#tm i{color:var(--mut);font-style:normal;font-size:11px}
+#side{right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 118px);width:min(400px,calc(100% - 24px));max-height:calc(100% - 230px);overflow:auto;padding:8px 12px}
+#tabs{display:flex;gap:4px;margin-bottom:6px}#tabs button{padding:4px 9px;font-size:12px}
+#side table{width:100%;border-collapse:collapse}#side td{padding:4px 0;border-top:1px solid var(--ln);vertical-align:top}#side td:first-child{color:var(--mut);width:34%;padding-right:8px}#side td.n{text-align:right;font-family:var(--mo)}#side tr.s td{color:var(--fg);font-weight:600}
+.mut{color:var(--mut)}.gh{color:var(--acc);margin:8px 0 2px;font:600 12px var(--hd);letter-spacing:.06em;text-transform:uppercase}.pb{display:block;width:100%;text-align:left;margin:2px 0;border-color:transparent;padding:4px 6px}.pb:hover{background:rgba(95,240,224,.08)}
+.lb{position:absolute;left:0;top:0;pointer-events:none;font-size:11px;background:rgba(4,8,14,.85);border:1px solid var(--acc);border-radius:3px;padding:2px 6px;white-space:nowrap;transform:translate(-50%,-130%)}
+.lb:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:var(--acc)}
+#hint{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);transform:translateX(-50%);color:var(--mut);font-size:11px;pointer-events:none;white-space:nowrap}
+body.clean .pn,body.clean .lb,body.clean #hint{display:none!important}body.clean #cleanb{display:block}
+#cleanb{display:none;position:absolute;right:12px;top:12px;opacity:.0}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.45))}
+@media (max-width:760px){#md,#tm,#hint{display:none}#hd p{display:none}#bt{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);right:12px;max-width:calc(100% - 24px)}#side{top:calc(env(safe-area-inset-top,0px) + 70px);max-height:42%}#pi{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<div id="hd" class="pn"><h1><b>LUNAR-R1</b> Crew Rover</h1><p>Digital twin of a 4x4 lunar surface vehicle. Click any part, switch or the e-stop. Press H to hide the interface.</p></div>
+<div id="md" class="pn"><b>DAY OPS</b> &middot; radiator doors open &middot; PV 1.0 kW peak</div>
+<div id="bt" class="pn">
+<button id="bDrive" class="on">Drive</button><button id="bCh">Chassis only</button><button id="bEx">Explode</button><button id="bWf">Blueprint</button><button id="bLab">Callouts</button><button id="bDim">Dimensions</button><button id="bLt" class="on">Lights</button><button id="bNt">Lunar night</button><button id="bOr">Auto-orbit</button><button id="bSp">Data</button><button id="bUi">Hide UI</button></div>
+<div id="views" class="pn"><button data-v="hero" class="on">Hero</button><button data-v="orbit">Free orbit</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="crew">Crew</button><button data-v="dash">Dash</button><button data-v="pov">Commander POV</button></div>
+<div id="pi" class="pn"></div>
+<div id="tm" class="pn"></div>
+<div id="side" class="pn" hidden><div id="tabs"><button data-t="tp-spec" class="on">Specification</button><button data-t="tp-mass">Mass</button><button data-t="tp-fea">Frame stress</button><button data-t="tp-parts">Parts</button></div>
+<div id="tp-spec" class="tp"></div><div id="tp-mass" class="tp" hidden></div><div id="tp-fea" class="tp" hidden></div><div id="tp-parts" class="tp" hidden></div></div>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+//DATA_BEGIN
+/* Shared model data. Plain JS so the page and the analysis scripts read the same numbers.
+   Axes: +X forward, +Y up, +Z vehicle right. Units: metres, kilograms. */
+const XS=[-1.62,-1.18,-.95,-.3,.5,1.18,1.62],YL=.56,ZR=.62,ZC=.72;
+const SEC={main:{od:.050,t:.003,m:'al'},sec:{od:.038,t:.0025,m:'al'},cage:{od:.044,t:.0025,m:'ti'},brace:{od:.030,t:.002,m:'al'}};
+const MAT={al:{n:'Al-Li 2195',rho:2710,E:76e9,fy:500e6,nu:.33},ti:{n:'Ti-6Al-4V',rho:4430,E:114e9,fy:880e6,nu:.34}};
+const FR=(()=>{
+const N={},M=[],S=[['n',-1],['p',1]];
+const n=(k,x,y,z)=>{N[k]=[x,y,z]},m=(a,b,t)=>{M.push([a,b,t])};
+const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const fp=y=>XS[4]+.15*(y-YL)/(2.2-YL);
+/* floor grid: rails, cross-members, backbone, X-bracing through a centre node in every bay */
+XS.forEach((x,i)=>{S.forEach(([s,k])=>n('L'+i+s,x,YL,k*ZR));n('L'+i+'c',x,YL,0);m('L'+i+'n','L'+i+'c','sec');m('L'+i+'c','L'+i+'p','sec')});
+for(let i=0;i<6;i++){n('M'+i,(XS[i]+XS[i+1])/2,YL,0);
+ S.forEach(([s])=>m('L'+i+s,'L'+(i+1)+s,'main'));
+ m('L'+i+'c','M'+i,'sec');m('M'+i,'L'+(i+1)+'c','sec');
+ ['L'+i+'n','L'+i+'p','L'+(i+1)+'n','L'+(i+1)+'p'].forEach(c=>m(c,'M'+i,'brace'))}
+/* cabin: outriggers, sills, roll cage, K-braced side walls */
+S.forEach(([s,k])=>{
+ [2,3,4].forEach(i=>{n('W'+i+s,XS[i],YL+.04,k*ZC);m('L'+i+s,'W'+i+s,'sec')});
+ m('W2'+s,'W3'+s,'main');m('W3'+s,'W4'+s,'main');
+ n('P2'+s+'1',XS[2],1.05,k*ZC);n('P2'+s+'2',XS[2],1.5,k*ZC);n('R2'+s,XS[2],2.2,k*ZC);
+ n('P4'+s+'1',fp(1.05),1.05,k*ZC);n('P4'+s+'2',fp(1.5),1.5,k*ZC);n('F4'+s,fp(2.2),2.2,k*ZC);
+ n('P3'+s+'1',XS[3],1.05,k*ZC);n('Rr'+s,-.15,2.2,k*ZC);
+ m('W2'+s,'P2'+s+'1','cage');m('P2'+s+'1','P2'+s+'2','cage');m('P2'+s+'2','R2'+s,'cage');
+ m('W4'+s,'P4'+s+'1','cage');m('P4'+s+'1','P4'+s+'2','cage');m('P4'+s+'2','F4'+s,'cage');
+ m('R2'+s,'Rr'+s,'cage');m('Rr'+s,'F4'+s,'cage');
+ m('P2'+s+'1','P3'+s+'1','sec');m('P3'+s+'1','P4'+s+'1','sec');
+ m('W3'+s,'P3'+s+'1','sec');m('W2'+s,'P3'+s+'1','brace');m('W4'+s,'P3'+s+'1','brace');
+ m('P2'+s+'2','P4'+s+'2','sec');
+ /* rear tail structure and stays */
+ n('T0'+s,XS[0],.78,k*ZR);n('T1'+s,XS[1],.78,k*ZR);
+ m('L0'+s,'T0'+s,'sec');m('L1'+s,'T1'+s,'sec');m('T0'+s,'T1'+s,'sec');m('T1'+s,'L2'+s,'brace');
+ m('R2'+s,'T1'+s,'brace');
+ /* front crash structure */
+ n('Fb'+s,1.80,.60,k*ZR);n('Fu'+s,1.66,.96,k*ZR);
+ m('L6'+s,'Fb'+s,'brace');m('L6'+s,'Fu'+s,'sec');m('Fb'+s,'Fu'+s,'brace');m('Fu'+s,'P4'+s+'1','sec');
+ /* shock towers: pyramids that carry the coil-over loads into the floor grid */
+ [['F',5,6,1],['R',1,0,-1]].forEach(([c,i1,i2,sx])=>{
+  const Tt='T'+c+s;n(Tt,sx*1.40,1.02,k*.52);
+  [[i1,'1'],[i2,'2']].forEach(([i,q])=>{const U='U'+c+q+s;N[U]=lerp(N['L'+i+s],N[Tt],.6);
+   m('L'+i+s,U,'brace');m(U,Tt,'brace');m(Tt,'L'+i+'c','brace')})});
+ m('TF'+s,'Fu'+s,'brace');m('TR'+s,'T1'+s,'brace');m('TR'+s,'T0'+s,'brace');
+});
+m('P2n2','P2p2','cage');m('R2n','R2p','cage');m('Rrn','Rrp','cage');m('P4n2','P4p2','cage');
+m('P4n1','P4p1','sec');m('P2n1','P2p1','sec');
+m('T0n','T0p','sec');m('T1n','T1p','sec');m('Fbn','Fbp','sec');m('Fun','Fup','sec');
+return{N,M}})();
+/* mass table: [id, name, kg, x, y, z] (centre of mass of each item, vehicle frame) */
+const MT=[
+['wheels','NiTi mesh wheels x4 (hubs, brakes)',44,0,.42,0],
+['motors','Hub motors + 50:1 harmonic drives x4',36,0,.42,0],
+['susp','Suspension arms, uprights, steering x4',40,0,.55,0],
+['panels','Floor, skid plate, fenders, body panels',30,-.15,.70,0],
+['battery','Battery pack, 25 kWh solid-state',100,0,.40,0],
+['pv','PV roof array',11,-.15,2.26,0],
+['canopy','Radiation canopy (HDPE)',30,-.15,2.17,0],
+['pe','Power electronics (inverters, PDU, DC-DC)',25,-1.3,.46,0],
+['thermal','Radiators, loop heat pipes, doors, MLI',35,-.2,.85,0],
+['compute','Flight computers, harness, IMU',22,.62,.78,0],
+['mast','Mast: stereo cameras, LiDAR, reflector',10,.40,2.65,0],
+['dish','S-band dish and gimbal',6,-1.55,2.3,.55],
+['seats','Seats and harness x2',18,-.55,.95,0],
+['hmi','Dash, 3 displays, hand controller, switch panels',25,.55,1.0,0],
+['cabin','Handrails, steps, suit service ports and hoses',12,0,.9,0],
+['safety','Fire suppression, O2 bottles, first aid, beacon, hitch',25,0,1.0,0],
+['science','Science deck and sample arm',18,1.15,.9,.2],
+['lights','Lighting',4,0,.85,0]];
+const MT_LOAD=[
+['crew','Suited crew x2 (assumed 165 kg each)',330,-.32,1.30,0],
+['cargo','Cargo, 4 crates (rated 500 kg)',500,-1.35,1.12,0]];
+//DATA_END
+
+const RESULTS={"fea": {"cases": [{"name": "Bump landing 3 g vertical (lunar g)", "maxStressMPa": 114.09580857656125, "minMS": 1.9215212854174042, "critical": "L3c-L3p", "critMember": "L3c-L3p"}, {"name": "Braking 0.4 g + 1 g vert. (lunar g)", "maxStressMPa": 38.03860263927383, "minMS": 7.763027824507297, "critical": "L3c-L3p", "critMember": "L3c-L3p"}, {"name": "Cornering 0.4 g + 1 g vert. (lunar g)", "maxStressMPa": 38.52042759116425, "minMS": 7.653417269173637, "critical": "L3c-L3p", "critMember": "L3c-L3p"}, {"name": "Combined 2 g vert + 0.6 g long + 0.6 g lat", "maxStressMPa": 76.80530457315962, "minMS": 3.3399780156567465, "critical": "L3c-L3p", "critMember": "L3c-L3p"}, {"name": "Earth 1 g ground-test (6x lunar weight)", "maxStressMPa": 228.1916171531225, "minMS": 0.4607606427087021, "critical": "L3c-L3p", "critMember": "L3c-L3p"}], "torsion": {"knmdeg": 9.369084896234215}, "tubeMassKg": 75.10756696971136, "firstFreqHz": 3.919367230263487, "nodes": 69, "members": 158, "FS": 1.5}, "perf": {"grossKg": 1321, "dryKg": 491, "rollingPowerKW_10kmh": 1.5852, "range_km": 126.16704516780216, "slope20_kW": 4.200452398469072, "payloadFrac": 0.6283118849356548}};
+const $=id=>document.getElementById(id);
+const V3=(x,y,z)=>new T.Vector3(x,y,z);
+const sc=new T.Scene();sc.background=new T.Color(0x000000);
+const cam=new T.PerspectiveCamera(40,innerWidth/innerHeight,.03,900);cam.position.set(5.4,2.6,5.6);
+const rd=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.setSize(innerWidth,innerHeight);
+rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.05;
+document.body.prepend(rd.domElement);
+const oc=new OrbitControls(cam,rd.domElement);
+oc.target.set(0,1.0,0);oc.enableDamping=true;oc.maxPolarAngle=Math.PI/2-.02;oc.minDistance=.35;oc.maxDistance=40;oc.autoRotateSpeed=1.1;
+
+/* lighting: low sun, black sky, Earthshine fill */
+const sun=new T.DirectionalLight(0xfff4e2,3.4);sun.position.set(-8,7,6);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;
+Object.assign(sun.shadow.camera,{left:-4.5,right:4.5,top:4.5,bottom:-4.5,near:1,far:30});sc.add(sun,sun.target);
+const fill=new T.DirectionalLight(0x6f88c0,.45);fill.position.set(6,3,-5);sc.add(fill);
+const amb=new T.HemisphereLight(0x8899bb,0x333333,.16);sc.add(amb);
+
+/* ---------- textures ---------- */
+const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const ctex=(c,o={})=>{const t=new T.CanvasTexture(c);t.colorSpace=o.lin?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...o.rep)}return t};
+const noiseTex=(w,rep,base='#808080',n=800,sz=3)=>{const c=cvs(w,w),x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,w,w);for(let i=0;i<n;i++){const g=Math.floor(Math.random()*255);x.fillStyle='rgba('+g+','+g+','+g+','+Math.random()*.35+')';x.beginPath();x.arc(Math.random()*w,Math.random()*w,Math.random()*sz+.4,0,6.3);x.fill()}return ctex(c,{lin:1,rep:[rep,rep]})};
+const foilTex=(()=>{const c=cvs(256,256),x=c.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,256,256);for(let i=0;i<420;i++){const g=Math.floor(Math.random()*255);x.fillStyle='rgb('+g+','+g+','+g+')';x.beginPath();x.moveTo(Math.random()*256,Math.random()*256);x.lineTo(Math.random()*256,Math.random()*256);x.lineTo(Math.random()*256,Math.random()*256);x.fill()}return ctex(c,{lin:1,rep:[3,3]})})();
+/* woven suit fabric (bump) */
+const weaveBump=(()=>{const c=cvs(64,64),x=c.getContext('2d');x.fillStyle='#777';x.fillRect(0,0,64,64);x.fillStyle='#bbb';for(let i=0;i<64;i+=4)for(let j=0;j<64;j+=4){if(((i+j)/4)%2)x.fillRect(i,j,3,3)}return ctex(c,{lin:1,rep:[10,10]})})();
+/* NiTi wire mesh: diamond lattice on transparent ground */
+const meshTex=(()=>{const c=cvs(128,128),x=c.getContext('2d');x.clearRect(0,0,128,128);x.strokeStyle='#d9dee6';x.lineWidth=7;x.lineCap='round';
+for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(0,k*128);x.lineTo(128,128+k*128);x.moveTo(0,128+k*128);x.lineTo(128,k*128);x.stroke()}
+x.strokeStyle='#8b93a0';x.lineWidth=2.5;for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(0,k*128);x.lineTo(128,128+k*128);x.moveTo(0,128+k*128);x.lineTo(128,k*128);x.stroke()}
+const t=ctex(c,{rep:[1,1]});t.wrapS=t.wrapT=T.RepeatWrapping;return t})();
+/* panel / solar cell texture */
+const pvTex=(()=>{const c=cvs(512,384),x=c.getContext('2d');x.fillStyle='#08183f';x.fillRect(0,0,512,384);
+for(let i=0;i<8;i++)for(let j=0;j<6;j++){const g=x.createLinearGradient(i*64,j*64,i*64+64,j*64+64);g.addColorStop(0,'#16367a');g.addColorStop(1,'#0b1f55');x.fillStyle=g;x.fillRect(i*64+3,j*64+3,58,58);x.strokeStyle='#8fb0ee';x.lineWidth=1;for(let k=1;k<5;k++){x.beginPath();x.moveTo(i*64+3,j*64+3+k*11.6);x.lineTo(i*64+61,j*64+3+k*11.6);x.stroke()}}
+return ctex(c)})();
+
+/* ---------- materials ---------- */
+const mk=(c,m=.3,r=.6,o={})=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,envMapIntensity:.9,...o});
+const M={
+ al:mk(0xbcc3cd,.9,.36),alD:mk(0x8f97a3,.85,.42),ti:mk(0x9ea4ab,.8,.34),cf:mk(0x15171b,.55,.32),blk:mk(0x0e0f12,.3,.65),rub:mk(0x0a0a0b,0,.95),
+ wht:mk(0xf2f2ed,.05,.62),gry:mk(0x59606a,.6,.45),gold:mk(0xd8a62a,1,.32,{bumpMap:foilTex,bumpScale:1.4}),goldS:mk(0xe0b43a,1,.18),
+ org:mk(0xff6a13,.15,.5),red:mk(0xd01818,.15,.5),blu:mk(0x2b6fd6,.25,.5),yel:mk(0xf2c200,.15,.5),grn:mk(0x2fb24a,.15,.5),
+ fab:mk(0xf1f1ea,0,.88,{bumpMap:weaveBump,bumpScale:.6}),fabG:mk(0xcfd0cc,0,.9,{bumpMap:weaveBump,bumpScale:.6}),
+ glove:mk(0xe8e8e2,0,.9,{bumpMap:weaveBump,bumpScale:.5}),gloveD:mk(0x2b2d31,0,.85),
+ visor:mk(0xd9a627,1,.06,{envMapIntensity:2.2}),face:mk(0x07080a,.4,.2),
+ pad:mk(0x23262b,0,.9),strap:mk(0xd8531c,0,.8),
+ mlt:mk(0xe9edea,.05,.8),
+ pv:mk(0xffffff,.4,.35,{map:pvTex}),
+ mesh:new T.MeshStandardMaterial({map:meshTex,color:0xffffff,metalness:.9,roughness:.35,side:T.DoubleSide,alphaTest:.5,transparent:false,envMapIntensity:1})
+};
+const emis=(c,i=1.5)=>new T.MeshStandardMaterial({color:0x111111,emissive:c,emissiveIntensity:i,roughness:.4});
+const E={w:emis(0xfff1d6,2.2),r:emis(0xff1a1a,1.6),a:emis(0xffb000,1.2),g:emis(0x2cff66,1.2),b:emis(0x3a9bff,1.2),cy:emis(0x5ff0e0,1.0)};
+
+/* ---------- part registry: every mesh knows which named part it belongs to ---------- */
+let CUR=-1;const PARTS=[],PM=[];
+function part(name,sub,desc,mass){PARTS.push({name,sub,desc,mass:mass||0});PM.push([]);CUR=PARTS.length-1}
+const reg=o=>{o.castShadow=o.receiveShadow=true;o.userData.part=CUR;if(CUR>=0)PM[CUR].push(o);return o};
+const G=p=>{const g=new T.Group();(p||sc).add(g);return g};
+const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=reg(new T.Mesh(g,m));o.position.set(x,y,z);p.add(o);return o};
+const box=(w,h,d,x,y,z,m,p)=>mesh(new T.BoxGeometry(w,h,d),m,p,x,y,z);
+const rbox=(w,h,d,r,x,y,z,m,p)=>mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-1e-3,h/2-1e-3,d/2-1e-3)),m,p,x,y,z);
+const cyl=(r1,r2,h,x,y,z,m,p,ax,seg=28)=>{const o=mesh(new T.CylinderGeometry(r1,r2,h,seg),m,p,x,y,z);if(ax==='z')o.rotation.x=Math.PI/2;if(ax==='x')o.rotation.z=Math.PI/2;return o};
+const sph=(r,x,y,z,m,p,sx=1,sy=1,sz=1)=>{const o=mesh(new T.SphereGeometry(r,32,20),m,p,x,y,z);o.scale.set(sx,sy,sz);return o};
+const capsule=(r,len,m,p)=>mesh(new T.CapsuleGeometry(r,Math.max(len,.001),6,16),m,p);
+const tube=(a,b,r,m,p,seg=10)=>{const A=Array.isArray(a)?V3(...a):a,B=Array.isArray(b)?V3(...b):b,d=B.clone().sub(A),L=d.length();const o=mesh(new T.CylinderGeometry(r,r,L,seg),m,p);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());return o};
+const curve=(pts,r,m,p,seg=48)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(a=>V3(...a))),seg,r,8),m,p);
+const coil=(a,b,r,n,wr,m,p)=>{const A=V3(...a),B=V3(...b),ax=B.clone().sub(A),L=ax.length();ax.normalize();const u=ax.clone().cross(V3(1,0,0)).normalize(),v=ax.clone().cross(u),pts=[];
+ for(let i=0;i<=n*16;i++){const t=i/(n*16),g=t*n*Math.PI*2;pts.push(A.clone().addScaledVector(ax,L*t).addScaledVector(u,r*Math.cos(g)).addScaledVector(v,r*Math.sin(g)))}
+ return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),n*30,wr,6),m,p)};
+const canvasText=(t,w,h,x,y,z,ry,p,col='#fff',bg=null)=>{const c=cvs(512,Math.round(512*h/w)),q=c.getContext('2d');if(bg){q.fillStyle=bg;q.fillRect(0,0,c.width,c.height)}q.fillStyle=col;q.font='bold '+Math.round(c.height*.58)+'px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,256,c.height/2);
+ const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:ctex(c),transparent:!bg,toneMapped:false}));o.position.set(x,y,z);o.rotation.y=ry;o.userData.part=CUR;p.add(o);return o};
+
+/* ---------- terrain, sky, Earth ---------- */
+const RT=noiseTex(256,60,'#e0e0e0',4500,3);
+const craters=[[8,-6,4,.9],[-12,9,6,1.2],[14,10,3,.6],[-6,-14,5,.9],[20,-4,7,1.5]];
+function hgt(x,z){let h=.14*Math.sin(x*.31)*Math.cos(z*.27)+.07*Math.sin(x*.9+z*.7);
+ for(const[c,d,r,k]of craters){const q=Math.hypot(x-c,z-d)/r;h+=-k*Math.exp(-q*q*1.6)+k*.35*Math.exp(-Math.pow(q-1.15,2)*10)}
+ const e=Math.hypot(x,z);return h*Math.min(1,Math.max(0,(e-3)/6))}
+{const g=new T.PlaneGeometry(140,140,260,260);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=[];
+ for(let i=0;i<p.count;i++){const h=hgt(p.getX(i),p.getZ(i));p.setY(i,h);const s=.36+h*.12+Math.random()*.05;col.push(s,s,s*1.02)}
+ g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
+ RT.colorSpace=T.NoColorSpace;
+ const t=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,bumpMap:RT,bumpScale:2.2}));t.receiveShadow=true;sc.add(t);
+ const rk=new T.IcosahedronGeometry(1,1),rm=mk(0x55555a,0,1);
+ for(let i=0;i<80;i++){const a=Math.random()*6.28,d=5+Math.random()*45,x=Math.cos(a)*d,z=Math.sin(a)*d,s=.1+Math.random()*.45,o=new T.Mesh(rk,rm);o.castShadow=o.receiveShadow=true;o.scale.set(s,s*.6,s*.8);o.position.set(x,hgt(x,z)+s*.2,z);o.rotation.y=Math.random()*6;sc.add(o)}
+ const sp=[];for(let i=0;i<1800;i++){const a=Math.random()*6.28,b=Math.random()*1.4+.05,r=420;sp.push(Math.cos(a)*Math.cos(b)*r,Math.sin(b)*r,Math.sin(a)*Math.cos(b)*r)}
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));sc.add(new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:1.3,sizeAttenuation:false})))}
+{/* Earth */
+ const c=cvs(512,256),x=c.getContext('2d');x.fillStyle='#1c4f9f';x.fillRect(0,0,512,256);x.fillStyle='#3d7a3a';for(let i=0;i<40;i++){x.beginPath();x.ellipse(Math.random()*512,40+Math.random()*176,15+Math.random()*40,8+Math.random()*20,Math.random()*3,0,6.3);x.fill()}
+ x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<90;i++){x.beginPath();x.ellipse(Math.random()*512,Math.random()*256,10+Math.random()*40,3+Math.random()*7,Math.random()*3,0,6.3);x.fill()}
+ const e=new T.Mesh(new T.SphereGeometry(6,48,32),new T.MeshBasicMaterial({map:ctex(c)}));e.position.set(-150,70,-200);sc.add(e);
+ const su=new T.Mesh(new T.SphereGeometry(3.2,16,8),new T.MeshBasicMaterial({color:0xffffff}));su.position.set(-8,7,6).setLength(300);sc.add(su)}
+/* environment map for reflections (bright sun disc, Earth, dark sky, grey ground) */
+const ENV=(()=>{const es=new T.Scene();es.add(new T.Mesh(new T.SphereGeometry(500,16,8),new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})));
+ const sm=new T.Mesh(new T.SphereGeometry(60,16,8),new T.MeshBasicMaterial({color:0xffffff}));sm.material.color.setScalar(40);sm.position.set(-8,7,6).setLength(450);es.add(sm);
+ const gm=new T.Mesh(new T.CircleGeometry(400,32),new T.MeshBasicMaterial({color:0x2a2a2a}));gm.rotation.x=-Math.PI/2;gm.position.y=-1;es.add(gm);
+ const em=new T.Mesh(new T.SphereGeometry(40,16,8),new T.MeshBasicMaterial({color:0x2a5fd0}));em.material.color.multiplyScalar(2);em.position.set(-140,60,-190);es.add(em);
+ const pm=new T.PMREMGenerator(rd);const t=pm.fromScene(es,.02).texture;pm.dispose();return t})();
+sc.environment=ENV;
+
+/* ================= ROVER ROOT ================= */
+const R=G();R.rotation.order='YXZ';
+const EX=[],CORNERS=[];            /* explode targets [group, offset] */
+const SP=[],ST=[];       /* wheel spin groups, steer groups */
+const pid=(n,s,d,m)=>{part(n,s,d,m);return CUR};const use=i=>{CUR=i};
+
+/* ================= SPACE FRAME ================= */
+const pFrame=pid('Space frame, Al-Li 2195 + Ti-6Al-4V cage','STR','158 welded tubes on 69 nodes. A floor grid of rails, cross-members and X-braced bays carries the loads. Four shock-tower pyramids take the coil-over forces. A Ti-6Al-4V roll cage (OD 44 mm, 2.5 mm wall) is built into K-braced side walls, with front and rear crash structures. Every tube is drawn from the same node list used for the stress analysis.');
+const gFr=G(R);EX.push([gFr,[0,-.6,0]]);
+{const deg={};FR.M.forEach(([a,b])=>{deg[a]=(deg[a]||0)+1;deg[b]=(deg[b]||0)+1});
+ FR.M.forEach(([a,b,t])=>{const s=SEC[t];tube(FR.N[a],FR.N[b],s.od/2,t==='cage'?M.ti:M.al,gFr,14)});
+ Object.keys(deg).forEach(k=>{if(deg[k]>=3){const p=FR.N[k];sph(.031,p[0],p[1],p[2],M.alD,gFr)}})}
+/* cabin floor, rear deck, belly armour */
+const pFloor=pid('Composite floor + skid plate','STR','Carbon-fibre floor sandwich (stiff, light, a flat boot platform) and a belly skid plate that protects the battery from rocks. Belly clearance 0.28 m.',30);
+box(1.46,.03,1.36,-.225,.605,0,M.cf,gFr);box(1.46,.002,1.36,-.225,.621,0,M.gry,gFr).material=mk(0x272a30,.2,.9,{bumpMap:noiseTex(128,6,'#808080',900,1.6),bumpScale:1.5});
+box(.62,.016,1.22,-1.31,.80,0,M.cf,gFr);                     /* cargo deck */
+box(1.84,.012,.88,0,.285,0,M.cf,gFr);                         /* skid plate */
+/* footplates (angled), one per seat, with boot toe-bars */
+[-.36,.36].forEach(z=>{const f=box(.30,.015,.36,.30,.665,z,M.alD,gFr);f.rotation.z=.30;
+ for(let k=0;k<6;k++){const r=box(.012,.006,.34,.20+k*.05,.665+(k*.05)*.30+.004,z,M.blk,gFr);r.rotation.z=.30}});
+
+/* ================= BATTERY ================= */
+const pBat=pid('Solid-state battery, 25 kWh','PWR','Lithium-metal solid-state cells, 100 kg at 250 Wh/kg pack level, 120 V. Gold MLI wrap and heater pads: this is the most temperature-sensitive item, so it is kept warm through the lunar night. Mounted low between the rails to keep the centre of mass down.',100);
+const gBat=G(R);EX.push([gBat,[0,-.9,0]]);
+box(1.7,.22,.8,0,.40,0,M.gold,gBat);
+for(let i=0;i<9;i++)box(.012,.226,.822,-.8+i*.2,.40,0,M.blk,gBat);
+box(.4,.04,.5,.55,.515,0,M.cf,gBat);box(.012,.012,.6,.2,.52,0,M.blk,gBat);
+rbox(.18,.07,.12,.01,.93,.40,0,M.blk,gBat);                   /* HV bus connector block */
+[-.1,.1].forEach(z=>{cyl(.025,.025,.04,.93,.44,z,M.org,gBat,'x');cyl(.025,.025,.04,.93,.37,z,M.blu,gBat,'x')});
+const pPE=pid('Motor controllers x2','PWR','Two dual-channel inverters (four channels) drive the four hub motors. Cooling fins shed their heat. Any wheel can run alone, so one failure does not strand the crew.',25);
+[-1,1].forEach(z=>{rbox(.36,.1,.30,.01,-1.30,.46,z*.3,M.blk,gBat);for(let k=0;k<9;k++)box(.30,.04,.012,-1.30,.395,z*.3-.12+k*.03,M.al,gBat);
+ cyl(.012,.012,.1,-1.14,.5,z*.3,M.org,gBat)});
+
+/* ================= WHEEL ================= */
+const wheelLathe=(()=>{const pr=[[.15,-.125],[.30,-.13],[.385,-.115],[.405,-.07],[.41,0],[.405,.07],[.385,.115],[.30,.13],[.15,.125]].map(([r,y])=>new T.Vector2(r,y));return new T.LatheGeometry(pr,96)})();
+meshTex.repeat.set(70,16);
+const clG=new T.BoxGeometry(.05,.022,.14),clM=new T.Matrix4(),clQ=new T.Quaternion(),clP=new T.Vector3(),clS=new T.Vector3(1,1,1);
+function makeWheel(parent,o){/* o=+1/-1 outboard direction along local z */
+ const w=G(parent);
+ const tire=reg(new T.Mesh(wheelLathe,M.mesh));tire.rotation.x=Math.PI/2;w.add(tire);
+ /* inner structure: hub, two hoops, spokes */
+ cyl(.135,.135,.07,0,0,0,M.alD,w,'z',36);
+ [-1,1].forEach(s=>{const hp=reg(new T.Mesh(new T.TorusGeometry(.30,.011,8,48),M.al));hp.position.z=s*.095;w.add(hp);
+  for(let k=0;k<20;k++){const a=k*Math.PI/10+(s>0?.15:0);tube([Math.cos(a)*.13,Math.sin(a)*.13,s*.03],[Math.cos(a)*.30,Math.sin(a)*.30,s*.095],.0055,M.al,w,6)}});
+ /* hub cap, bolt circle */
+ cyl(.105,.105,.024,0,0,o*.115,M.alD,w,'z',36);cyl(.07,.07,.03,0,0,o*.125,M.gold,w,'z',32);
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;cyl(.009,.009,.026,Math.cos(a)*.092,Math.sin(a)*.092,o*.12,M.blk,w,'z',8)}
+ /* in-wheel motor housing + disc brake on the inboard side */
+ cyl(.205,.205,.05,0,0,-o*.12,M.gry,w,'z',44);cyl(.215,.215,.012,0,0,-o*.15,M.alD,w,'z',44);
+ for(let k=0;k<24;k++){const a=k*Math.PI/12;box(.012,.05,.04,Math.cos(a)*.20,Math.sin(a)*.20,-o*.12,M.al,w).rotation.z=a}
+ /* chevron cleats */
+ const im=new T.InstancedMesh(clG,M.rub,60);im.castShadow=im.receiveShadow=true;im.userData.part=CUR;PM[CUR].push(im);
+ let n=0;for(let i=0;i<30;i++){const a=i*Math.PI/15;[-1,1].forEach(s=>{clP.set(Math.cos(a)*.408,Math.sin(a)*.408,s*.062);
+  clQ.setFromEuler(new T.Euler(0,0,a-Math.PI/2)).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,s*.55,0)));clM.compose(clP,clQ,clS);im.setMatrixAt(n++,clM)})}
+ w.add(im);return w}
+
+/* ================= FOUR CORNERS ================= */
+const pWheel=pid('NiTi mesh wheel x4','MOB','0.84 m airless wheel of woven superelastic nickel-titanium wire (NASA Glenn spring-tire concept). It deforms down to the hub over rocks and springs back, floats on soft regolith and cannot puncture. Chevron cleats give traction.',44);
+const pMotor=pid('In-wheel hub motor + brake x4','MOB','Brushless motor with a 50:1 harmonic-drive reducer inside each wheel, 142 Nm at the wheel for a 25 degree climb. Regenerative braking plus a friction disc and caliper. Sealed against dust.',36);
+const pSusp=pid('Double-wishbone suspension + coil-over x4','MOB','Upper and lower A-arms pick up directly on frame nodes. The coil spring and damper load the shock-tower pyramid, so suspension forces go into triangulated tubes rather than bending a single beam. 0.28 m belly clearance.',40);
+const pSteer=pid('Steering actuator + tie rod x4','MOB','Linear actuator on the floor cross-member pushes a tie rod to the knuckle arm. Steers about a king-pin through the two ball joints, +/-35 degrees. Four-wheel steering gives a 2.0 m turning radius and crab driving.',0);
+const pFender=pid('Titanium dust fender x4','MOB','Catches dust thrown up by each wheel. A broken fender on Apollo 17 let dust coat the rover, so these are rigid titanium with a rear flap and a stay to the shock tower.',0);
+[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>{
+ const g=G(R),X=sx*1.4,s=sz>0?'p':'n',c=sx>0?'F':'R',i1=sx>0?5:1,i2=sx>0?6:0;EX.push([g,[sx*.5,0,sz*1.3]]);CORNERS.push(g);
+ const Z=sz*.8,BJL=[X,.28,Z],BJU=[X,.66,Z];
+ const L1=FR.N['L'+i1+s],L2=FR.N['L'+i2+s],U1=FR.N['U'+c+'1'+s],U2=FR.N['U'+c+'2'+s],TT=FR.N['T'+c+s];
+ /* suspension */
+ use(pSusp);
+ [L1,L2].forEach(p=>tube([p[0],.50,p[2]],BJL,.015,M.al,g,10));[U1,U2].forEach(p=>tube(p,BJU,.013,M.al,g,10));
+ [L1,L2].forEach(p=>sph(.024,p[0],.50,p[2],M.alD,g));[U1,U2].forEach(p=>sph(.02,p[0],p[1],p[2],M.alD,g));
+ tube([X-.11,.39,sz*.71],[X+.11,.39,sz*.71],.011,M.al,g,8);
+ const lo=V3(X,.39,sz*.71),hi=V3(...TT),ax=hi.clone().sub(lo),Lc=ax.length();ax.normalize();
+ const P=t=>lo.clone().addScaledVector(ax,Lc*t).toArray();
+ tube(P(0),P(.52),.03,M.gold,g,20);tube(P(.52),P(.97),.012,M.goldS,g,10);cyl(.045,.045,.012,...P(.30),M.red,g,undefined,20).position.fromArray(P(.30));
+ g.children[g.children.length-1].quaternion.setFromUnitVectors(V3(0,1,0),ax);
+ coil(P(.30),P(.90),.052,6,.0085,M.org,g);
+ const sd=cyl(.05,.05,.012,0,0,0,M.red,g,undefined,20);sd.position.fromArray(P(.90));sd.quaternion.setFromUnitVectors(V3(0,1,0),ax);
+ sph(.022,lo.x,lo.y,lo.z,M.alD,g);sph(.022,hi.x,hi.y,hi.z,M.alD,g);
+ /* steering: actuator on frame cross-member */
+ use(pSteer);
+ const ax_=X-sx*.2;cyl(.035,.035,.24,ax_,.63,sz*.34,M.gry,g,'z');box(.07,.03,.1,ax_,.595,sz*.34,M.alD,g);
+ tube([ax_,.63,sz*.44],[ax_,.60,sz*.80],.011,M.al,g,8);
+ /* steer group: pivots about the king-pin through the two ball joints */
+ const st=G(g);st.position.set(X,.42,Z);ST.push([st,sx]);
+ use(pSusp);rbox(.085,.46,.07,.02,0,.05,0,M.alD,st);cyl(.05,.05,.15,0,0,sz*.08,M.al,st,'z');
+ use(pSteer);tube([0,.12,0],[-sx*.2,.18,0],.014,M.al,st,8);sph(.02,-sx*.2,.18,0,M.alD,st);
+ use(pMotor);box(.07,.1,.08,.21,0,sz*.05,M.red,st);                     /* brake caliper */
+ use(pWheel);const wh=makeWheel(st,sz);wh.position.z=sz*.2;SP.push(wh);
+ /* fender */
+ use(pFender);
+ const f=mesh(new T.CylinderGeometry(.50,.50,.34,40,1,true,Math.PI-.95,1.9),M.ti,g,X,.42,sz*1.0);f.rotation.x=Math.PI/2;f.material=f.material.clone();f.material.side=T.DoubleSide;
+ [-.14,.14].forEach(d=>{const r=reg(new T.Mesh(new T.TorusGeometry(.50,.007,6,40,1.9),M.alD));r.position.set(X,.42,sz*1.0+d*1.2);r.rotation.z=Math.PI/2-.95+.0;g.add(r)});
+ box(.012,.15,.32,X-sx*.40,.63,sz*1.0,M.rub,g);
+ tube([X,.92,sz*.86],TT,.011,M.ti,g,8);
+ /* HV + data harness along the floor to the hub */
+ use(pBat);
+ curve([[sx*.3,.50,sz*.40],[sx*.8,.52,sz*.48],[sx*1.15,.50,sz*.55],[X,.46,sz*.72],[X,.42,sz*.88]],.011,M.org,g);
+ curve([[sx*.3,.48,sz*.43],[sx*.8,.50,sz*.51],[sx*1.15,.48,sz*.57],[X,.43,sz*.73],[X,.40,sz*.88]],.0075,M.blu,g)});
+
+/* tow hitch, front bumper */
+const pHitch=pid('Tow hitch + recovery rings','SAF','Ball hitch for trailers, or for towing a disabled rover or crew sled.',0);
+cyl(.03,.03,.1,-1.74,.6,0,M.al,gFr,'x');sph(.04,-1.8,.6,0,M.blk,gFr);tube([-1.6,.6,0],[-1.74,.6,0],.02,M.al,gFr);
+const pBump=pid('Front bumper + tow rings','SAF','Crush bar for minor impacts, mounted on crush tubes, with tow rings.',0);
+tube([1.80,.60,-.62],[1.80,.60,.62],.032,M.al,gFr,14);[-.3,.3].forEach(z=>{const r=reg(new T.Mesh(new T.TorusGeometry(.05,.012,8,16),M.red));r.position.set(1.86,.6,z);r.rotation.y=Math.PI/2;gFr.add(r)});
+
+/* ================= SIM STATE (read by the displays, written by the loop) ================= */
+const S={drive:true,night:false,estop:false,mode:2,speed:0,steer:0,thr:0,heading:0,px:0,pz:0,pitch:0,roll:0,
+ soc:100,bt:25,rt:30,dust:.12,dist:0,pw:0,pv:.8,bus:120.4,o2:[98,97],h2o:[96,95],mtemp:[41,42,40,41],t:0,gx:0,gz:0,latA:0,lonA:0,yawRate:0};
+const SW={bussA:1,bussB:1,tie:0,pv:1,htr:1,mFL:1,mFR:1,mRL:1,mRR:1,regen:1,head:1,tail:1,beacon:1,eds:1,rad:1,sband:1,uhf:1,nav:1,o2:1,h2o:1};
+const MODES=['PARK','NEUT','DRIVE','SPIN'];
+const TRAIL=[];
+const SWITCHES=[];          /* {key,lever,led,on} */
+
+/* ================= SEATS ================= */
+const ZS=.36,HIP=[-.46,.92];
+const pSeat=pid('Crew seat + 5-point harness x2','CRW','Lightweight composite seat with a quick-release 5-point harness (two shoulder, two lap, one crotch strap into a rotary cam-lock buckle) that holds a suited astronaut in a rollover. The back is open between two rails so the life-support backpack can sit in it.',18);
+const pRescue=pid('Rescue handle loops x2','CRW','Orange loops behind each seat let one astronaut lift an incapacitated crewmate, as the Artemis rover requirement calls for.',0);
+const pPort=pid('Suit service ports + O2 / water hoses x2','CRW','Quick-disconnect ports top up each suit backpack with oxygen (blue) and cooling water (red) from the rover tanks.',0);
+const gCab=G(R);EX.push([gCab,[-.2,.8,0]]);
+[-ZS,ZS].forEach(z=>{
+ use(pSeat);
+ rbox(.50,.06,.46,.025,-.47,.76,z,M.cf,gCab);rbox(.46,.04,.42,.02,-.47,.80,z,M.pad,gCab);
+ [-1,1].forEach(k=>rbox(.40,.07,.03,.012,-.45,.835,z+k*.235,M.pad,gCab));
+ rbox(.07,.12,.42,.03,-.67,.88,z,M.pad,gCab);
+ [-1,1].forEach(k=>{tube([-.74,.76,z+k*.22],[-.88,1.52,z+k*.22],.018,M.al,gCab);
+  tube([-.55,.73,z+k*.2],[-.55,.62,z+k*.2],.014,M.al,gCab);tube([-.30,.73,z+k*.2],[-.30,.62,z+k*.2],.014,M.al,gCab)});
+ tube([-.88,1.52,z-.22],[-.88,1.52,z+.22],.018,M.al,gCab);
+ rbox(.05,.09,.30,.02,-.865,1.50,z,M.pad,gCab);
+ /* harness: shoulder straps over the HUT, lap belts, buckle */
+ [-1,1].forEach(k=>{
+  curve([[-.88,1.47,z+k*.15],[-.76,1.55,z+k*.15],[-.52,1.60,z+k*.16],[-.34,1.57,z+k*.16],[-.26,1.45,z+k*.10],[-.24,1.25,z+k*.05],[-.255,1.06,z+k*.025]],.013,M.strap,gCab,60);
+  curve([[-.50,.84,z+k*.25],[-.36,.90,z+k*.23],[-.24,1.00,z+k*.12],[-.255,1.06,z+k*.03]],.015,M.strap,gCab,30)});
+ cyl(.034,.034,.018,-.245,1.06,z,M.goldS,gCab,'x');cyl(.012,.012,.022,-.236,1.06,z,M.red,gCab,'x');
+ use(pRescue);curve([[-.88,1.50,z-.10],[-.99,1.46,z-.11],[-1.01,1.30,z],[-.99,1.46,z+.11],[-.88,1.50,z+.10]],.013,M.org,gCab);
+ use(pPort);[-1,1].forEach(k=>{const p=V3(-.78,.98,z+k*.235);cyl(.022,.022,.04,p.x,p.y,p.z,M.alD,gCab,'z');cyl(.012,.012,.05,p.x,p.y+.0,p.z+k*.02,M.blu,gCab,'z');cyl(.012,.012,.05,p.x,p.y-.05,p.z+k*.02,M.red,gCab,'z')})});
+use(pSeat);rbox(1.0,.10,.30,.03,-.30,.675,0,M.cf,gCab);              /* centre tunnel cover */
+
+/* ================= INSTRUMENT PANEL ================= */
+const pDash=pid('Instrument panel + crash pad','HMI','Sloped carbon-fibre console tilted 37 degrees toward the crew so every display and switch is square to the eyeline of a seated astronaut. It rides on the front roll-cage hoop and is part of the load path.',0);
+const DASH=(()=>{const sh=new T.Shape();[[.50,.62],[.86,.62],[.86,1.40],[.74,1.36],[.50,1.04]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();
+ const g=new T.ExtrudeGeometry(sh,{depth:1.30,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2});g.translate(0,0,-.65);return g})();
+mesh(DASH,mk(0x1a1c21,.5,.45),gCab);
+const FX=.62,FY=1.20,FNORM=V3(-.80,.60,0);
+const DF=G(gCab);DF.position.set(FX,FY,0);DF.lookAt(FX+FNORM.x,FY+FNORM.y,FNORM.z);
+const fz=.013;                              /* panel surface offset toward the crew */
+const mono='"JetBrains Mono","SF Mono",Menlo,Consolas,monospace';
+const DSP={};
+function makeDisplay(key,w,h,cx,cy,cw,ch,pidx,drawFn){
+ use(pidx);const c=cvs(cw,ch),ctx=c.getContext('2d'),tex=ctex(c);tex.minFilter=T.LinearFilter;
+ rbox(w+.018,h+.018,.012,.006,cx,cy,fz-.004,M.blk,DF);
+ const d=reg(new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false})));d.position.set(cx,cy,fz+.004);DF.add(d);
+ DSP[key]={ctx,tex,w:cw,h:ch,draw:drawFn};
+ rbox(w+.03,.012,.05,.004,cx,cy+h/2+.016,fz+.025,M.blk,DF);          /* glare hood */
+ [-1,1].forEach(k=>rbox(.01,h+.02,.04,.003,cx+k*(w/2+.014),cy,fz+.014,M.blk,DF));return d}
+const pMfdL=pid('Commander drive display (MFD)','HMI','12-inch class multifunction display in front of the left seat: speed, heading, artificial horizon, four-wheel steer angles, power draw and drive mode. High-contrast, large type, readable through a gold visor in glare.',0);
+const pSys=pid('Systems display','HMI','Centre display for either astronaut: battery state of charge and temperature, bus voltage, PV output, motor temperatures, radiator temperature and dust, and each suit\'s oxygen and cooling-water level at the service ports.',0);
+const pMfdR=pid('Navigation display (MFD)','HMI','Display in front of the right seat: moving map with crater outlines, breadcrumb trail, lander position, bearing and distance home, and the communications link state.',0);
+const pAnn=pid('Caution + warning annunciator','HMI','Twelve backlit legends in a fixed order so a crew member can read the vehicle state at a glance: amber for caution, red for warning, green for normal status.',0);
+const pSwL=pid('Power + drive switch panel','HMI','Ten glove-sized toggles with 68 mm pitch: bus A, bus B, bus tie (guarded), PV array, battery heater, the four motor channels and regen. An LED above each shows the commanded state.',0);
+const pSwR=pid('Systems switch panel','HMI','Ten toggles for headlights, tail lights, strobe beacon, dust shield, radiator doors, S-band, UHF, navigation sensors and the suit oxygen and water service valves. Click a switch in the viewer to flip it.',0);
+const pEstop=pid('Emergency stop','SAF','Red mushroom button inside a yellow-black guard collar. Cuts motor power and applies the friction brakes. Click it in the viewer.',0);
+const pMode=pid('Drive-mode selector','HMI','Five-detent rotary selector: PARK, NEUTRAL, DRIVE, SPIN (turn in place on the four-wheel steer X-configuration). Click to step through the modes.',0);
+const bezelM=.012;
+makeDisplay('cdr',.31,.22,-.405,.09,520,368,pMfdL,(c,w,h)=>drawDrive(c,w,h));
+makeDisplay('sys',.38,.15,0,.125,640,252,pSys,(c,w,h)=>drawSys(c,w,h));
+makeDisplay('sci',.31,.22,.405,.09,520,368,pMfdR,(c,w,h)=>drawNav(c,w,h));
+
+/* annunciator */
+use(pAnn);
+const ANN=['BATT TEMP','BUS FAULT','MOTOR','THERMAL','DUST','COMMS','O2 LOW','FIRE','E-STOP','PARK BRK','TOW','AUTO'];
+{const c=cvs(768,160),ctx=c.getContext('2d'),tex=ctex(c);
+ rbox(.40,.085,.012,.006,0,.0025,fz-.004,M.blk,DF);
+ const d=reg(new T.Mesh(new T.PlaneGeometry(.38,.075),new T.MeshBasicMaterial({map:tex,toneMapped:false})));d.position.set(0,.0025,fz+.004);DF.add(d);
+ DSP.ann={ctx,tex,w:768,h:160,draw:(c,w,h)=>drawAnn(c,w,h)}}
+
+/* switch panels: legends are printed on a canvas so they line up exactly with the 3-D toggles */
+function toggleSW(p,x,y,key,guard,idx){
+ const g=G(p);g.position.set(x,y,fz);g.userData.sw=key;
+ const base=cyl(.017,.017,.008,0,0,.003,M.alD,g,'z',20);base.userData.sw=key;
+ const lev=G(g);lev.userData.sw=key;
+ const sh=cyl(.0055,.0075,.038,0,0,.019,M.al,lev,'z',12);sh.userData.sw=key;
+ const tip=sph(.0095,0,0,.040,M.goldS,lev);tip.userData.sw=key;
+ if(guard)[[-.024,0],[.024,0]].forEach(([dx])=>{const t=tube([dx,0,.002],[dx,0,.036],.0035,M.red,g,8);t.userData.sw=key});
+ if(guard){const t=tube([-.024,0,.036],[.024,0,.036],.0035,M.red,g,8);t.userData.sw=key}
+ const ledM=emis(0x2cff66,1.4);const led=cyl(.0065,.0065,.005,0,.027,.004,ledM,g,'z',12);led.userData.sw=key;
+ SWITCHES.push({key,lever:lev,led:ledM,idx});return g}
+function switchPanel(pidx,cx,cy,title,rows,idx0){
+ use(pidx);const w=.36,h=.17,pw=720,ph=340,c=cvs(pw,ph),q=c.getContext('2d');
+ q.fillStyle='#14171c';q.fillRect(0,0,pw,ph);q.strokeStyle='#e9eef5';q.lineWidth=3;q.strokeRect(5,5,pw-10,ph-10);
+ q.fillStyle='#e9eef5';q.font='bold 24px '+mono;q.textAlign='left';q.fillText(title,18,34);
+ const cols=5,dx=.068,y0=[.036,-.030];
+ rows.forEach((row,r)=>row.forEach(([key,label,guard],k)=>{
+  const px=(.5+((k-2)*dx)/w)*pw,py=(.5-(y0[r]-.026)/h)*ph;
+  q.fillStyle=guard?'#ff8a7a':'#e9eef5';q.font='bold 21px '+mono;q.textAlign='center';q.fillText(label,px,py+12);
+  }));
+ const t=ctex(c);rbox(w+.014,h+.014,.012,.006,cx,cy,fz-.004,M.blk,DF);
+ const pl=reg(new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,toneMapped:false})));pl.position.set(cx,cy,fz+.003);DF.add(pl);
+ rows.forEach((row,r)=>row.forEach(([key,label,guard],k)=>toggleSW(DF,cx+(k-2)*dx,cy+y0[r],key,guard)))}
+switchPanel(pSwL,-.38,-.115,'POWER / DRIVE',[[['bussA','BUS A'],['bussB','BUS B'],['tie','BUS TIE',1],['pv','PV ARRAY'],['htr','BATT HTR']],[['mFL','MOTOR FL'],['mFR','MOTOR FR'],['mRL','MOTOR RL'],['mRR','MOTOR RR'],['regen','REGEN']]]);
+switchPanel(pSwR,.38,-.115,'SYSTEMS',[[['head','HEAD LTS'],['tail','TAIL LTS'],['beacon','BEACON'],['eds','DUST SHLD'],['rad','RAD DOORS']],[['sband','S-BAND'],['uhf','UHF'],['nav','NAV/LIDAR'],['o2','SUIT O2'],['h2o','SUIT H2O']]]);
+
+/* e-stop, mode selector */
+use(pEstop);
+const ESTOP=G(DF);ESTOP.position.set(.10,-.108,fz);
+{const q=cvs(256,256),x=q.getContext('2d');x.fillStyle='#14171c';x.fillRect(0,0,256,256);x.fillStyle='#e9eef5';x.font='bold 30px '+mono;x.textAlign='center';x.fillText('E-STOP',128,236);
+ rbox(.17,.17,.012,.006,.10,-.108,fz-.004,M.blk,DF);
+ const lab=reg(new T.Mesh(new T.PlaneGeometry(.16,.16),new T.MeshBasicMaterial({map:ctex(q),toneMapped:false})));lab.position.set(.10,-.108,fz+.003);DF.add(lab);
+ /* guard collar: alternating yellow / black segments */
+ for(let k=0;k<16;k++){const a=k*Math.PI/8;const sgm=box(.028,.016,.022,Math.cos(a)*.05,Math.sin(a)*.05,.012,k%2?M.blk:M.yel,ESTOP);sgm.rotation.z=a+Math.PI/2;sgm.userData.sw='estop'}
+ const stem=cyl(.02,.02,.03,0,0,.012,M.alD,ESTOP,'z',20);stem.userData.sw='estop';
+ const cap=cyl(.034,.04,.026,0,0,.036,M.red,ESTOP,'z',32);cap.userData.sw='estop';ESTOP.userData.cap=cap;ESTOP.userData.sw='estop'}
+use(pMode);
+const MODEK=G(DF);MODEK.position.set(-.10,-.108,fz);
+{const q=cvs(256,256),x=q.getContext('2d');x.fillStyle='#14171c';x.fillRect(0,0,256,256);x.fillStyle='#e9eef5';x.font='bold 22px '+mono;x.textAlign='center';x.fillText('DRIVE MODE',128,28);
+ const pos=[[-2.3,'PARK'],[-1.15,'NEUT'],[0,'DRIVE'],[1.15,'SPIN']];x.strokeStyle='#e9eef5';x.lineWidth=3;
+ pos.forEach(([a,l])=>{const px=128+Math.sin(a)*86,py=150-Math.cos(a)*86;x.fillStyle=l==='DRIVE'?'#5ff0e0':'#e9eef5';x.font='bold 19px '+mono;x.fillText(l,128+Math.sin(a)*100,150-Math.cos(a)*100+6);x.beginPath();x.arc(128+Math.sin(a)*70,150-Math.cos(a)*70,4,0,6.3);x.fill()});
+ rbox(.17,.17,.012,.006,-.10,-.108,fz-.004,M.blk,DF);
+ const lab=reg(new T.Mesh(new T.PlaneGeometry(.16,.16),new T.MeshBasicMaterial({map:ctex(q),toneMapped:false})));lab.position.set(-.10,-.108,fz+.003);DF.add(lab);
+ const kn=G(MODEK);MODEK.userData.knob=kn;MODEK.userData.sw='mode';
+ const b=cyl(.026,.03,.026,0,-.0,.016,M.alD,kn,'z',32);b.userData.sw='mode';
+ for(let k=0;k<20;k++){const a=k*Math.PI/10,r=box(.004,.006,.026,Math.cos(a)*.0285,Math.sin(a)*.0285,.016,M.blk,kn);r.rotation.z=a;r.userData.sw='mode'}
+ const ptr=box(.005,.022,.004,0,.016,.032,M.yel,kn);ptr.userData.sw='mode'}
+/* knob group sits on a face whose y axis is "up" on the panel; knob rotation about z. Angle 0 = DRIVE (top) */
+/* glove-friendly grab handles on the front hoop */
+use(pDash);
+[-1,1].forEach(k=>{const A=[.545,1.10,k*.80],B=[.59,1.72,k*.80];tube(A,B,.017,M.org,gCab,10);[A,B].forEach(p=>tube(p,[p[0],p[1],k*.745],.012,M.al,gCab,8))});
+
+/* ================= HAND CONTROLLER ================= */
+const pHC=pid('Hand controller (dual redundant)','HMI','Centre-mounted gimballed hand controller, reachable from either seat. Push forward / pull back sets speed and regen braking, tilt left / right steers, twist rotates the vehicle in SPIN mode. Pistol grip sized for a pressurised glove, deadman trigger on the front, thumb hat and two buttons on top. Bellows boot keeps dust out of the gimbal.',0);
+use(pHC);
+rbox(.24,.10,.20,.03,-.02,.745,0,M.cf,gCab);cyl(.07,.07,.02,-.02,.80,0,M.alD,gCab,undefined,32);
+rbox(.20,.04,.11,.02,-.28,.725,0,M.pad,gCab);                         /* forearm rest */
+const HC=G(gCab);HC.position.set(-.02,.80,0);
+{const boot=mesh(new T.CylinderGeometry(.03,.058,.075,28,5,true),M.rub,HC,0,.038,0);boot.material=boot.material.clone();boot.material.side=T.DoubleSide;
+ for(let k=0;k<4;k++)cyl(.057-k*.007,.057-k*.007,.004,0,.012+k*.017,0,M.rub,HC,undefined,28);
+ cyl(.016,.016,.14,0,.13,0,M.alD,HC,undefined,16);
+ capsule(.031,.085,M.cf,HC).position.set(0,.235,0);
+ cyl(.034,.034,.014,0,.205,0,M.yel,HC,undefined,24);
+ rbox(.075,.045,.115,.016,.005,.325,0,M.cf,HC);
+ cyl(.0115,.0115,.012,.018,.352,0,M.alD,HC,undefined,16);sph(.0095,.018,.356,0,M.blk,HC);
+ cyl(.006,.006,.008,-.012,.35,.032,M.red,HC,undefined,12);cyl(.006,.006,.008,-.012,.35,-.032,M.grn,HC,undefined,12);
+ rbox(.016,.055,.034,.006,.036,.255,0,M.blk,HC)}
+const HCGRIP=new T.Object3D();HCGRIP.position.set(0,.235,.060);HC.add(HCGRIP);
+
+/* ================= DISPLAY DRAWING ================= */
+const C_BG='#04080e',C_CY='#5ff0e0',C_AM='#ffb000',C_RD='#ff4a4a',C_GR='#3dff7a',C_DM='#6f7f93',C_FG='#e8f0f8';
+const rr=(q,x,y,w,h,r)=>{q.beginPath();q.moveTo(x+r,y);q.arcTo(x+w,y,x+w,y+h,r);q.arcTo(x+w,y+h,x,y+h,r);q.arcTo(x,y+h,x,y,r);q.arcTo(x,y,x+w,y,r);q.closePath()};
+const txt=(q,s,x,y,sz,col,al='left',wt='bold')=>{q.font=wt+' '+sz+'px '+mono;q.fillStyle=col;q.textAlign=al;q.fillText(s,x,y)};
+function drawDrive(q,w,h){
+ q.fillStyle=C_BG;q.fillRect(0,0,w,h);q.strokeStyle='rgba(95,240,224,.10)';q.lineWidth=1;for(let i=0;i<w;i+=26){q.beginPath();q.moveTo(i,0);q.lineTo(i,h);q.stroke()}for(let j=0;j<h;j+=26){q.beginPath();q.moveTo(0,j);q.lineTo(w,j);q.stroke()}
+ /* header */
+ q.fillStyle='#0c1a24';q.fillRect(0,0,w,34);txt(q,'DRIVE',12,24,22,C_CY);txt(q,MODES[S.mode],w/2,24,22,S.estop?C_RD:C_GR,'center');txt(q,'4WS',w-12,24,20,C_DM,'right');
+ /* speed arc */
+ const cx=140,cy=205,r=100;q.lineWidth=14;q.lineCap='butt';
+ q.strokeStyle='#17262f';q.beginPath();q.arc(cx,cy,r,Math.PI*.8,Math.PI*2.2);q.stroke();
+ const f=Math.min(1,Math.max(0,S.speed/15));q.strokeStyle=f>.9?C_AM:C_CY;q.beginPath();q.arc(cx,cy,r,Math.PI*.8,Math.PI*(.8+1.4*f));q.stroke();
+ for(let k=0;k<=5;k++){const a=Math.PI*(.8+1.4*k/5);q.strokeStyle=C_DM;q.lineWidth=2;q.beginPath();q.moveTo(cx+Math.cos(a)*(r+12),cy+Math.sin(a)*(r+12));q.lineTo(cx+Math.cos(a)*(r+20),cy+Math.sin(a)*(r+20));q.stroke();txt(q,String(k*3),cx+Math.cos(a)*(r+34),cy+Math.sin(a)*(r+34)+5,14,C_DM,'center')}
+ txt(q,S.speed.toFixed(1),cx,cy+10,58,C_FG,'center');txt(q,'km/h',cx,cy+36,18,C_DM,'center');
+ /* attitude */
+ const ax=388,ay=150,ar=82;q.save();q.beginPath();q.arc(ax,ay,ar,0,6.3);q.clip();
+ q.translate(ax,ay);q.rotate(-S.roll);const po=S.pitch*180/Math.PI*3.2;
+ q.fillStyle='#17436f';q.fillRect(-120,-120+po,240,120);q.fillStyle='#5a3d28';q.fillRect(-120,po,240,120);q.fillStyle='#fff';q.fillRect(-120,po-1.5,240,3);
+ q.strokeStyle='rgba(255,255,255,.7)';q.lineWidth=1.5;for(let k=-3;k<=3;k++){if(!k)continue;const yy=po+k*20;q.beginPath();q.moveTo(-(k%2?14:26),yy);q.lineTo((k%2?14:26),yy);q.stroke()}
+ q.restore();q.strokeStyle=C_FG;q.lineWidth=3;q.beginPath();q.arc(ax,ay,ar,0,6.3);q.stroke();
+ q.strokeStyle=C_AM;q.lineWidth=4;q.beginPath();q.moveTo(ax-44,ay);q.lineTo(ax-14,ay);q.lineTo(ax-14,ay+8);q.moveTo(ax+44,ay);q.lineTo(ax+14,ay);q.lineTo(ax+14,ay+8);q.stroke();q.fillStyle=C_AM;q.fillRect(ax-3,ay-3,6,6);
+ txt(q,'PITCH '+(S.pitch*57.3).toFixed(1)+'°   ROLL '+(S.roll*57.3).toFixed(1)+'°',ax,ay+ar+22,15,C_DM,'center');
+ /* steering angles: 4 wheel pictograms */
+ const wp=[[330,228],[446,228],[330,282],[446,282]],ang=[S.steer,S.steer,-S.steer,-S.steer];
+ q.strokeStyle=C_DM;q.lineWidth=1;q.strokeRect(308,206,160,100);
+ wp.forEach(([x,y],i)=>{q.save();q.translate(x,y);q.rotate((S.mode===3?(i===0||i===3?.6:-.6):ang[i])*(S.mode===3?1:1));q.fillStyle=C_CY;q.fillRect(-5,-14,10,28);q.restore()});
+ txt(q,'WHEEL STEER',388,322,14,C_DM,'center');
+ /* bottom: power + range + distance */
+ const bw=190,pf=Math.min(1,S.pw/3.5);txt(q,'PWR',14,262,16,C_DM);q.fillStyle='#17262f';q.fillRect(62,248,bw,16);q.fillStyle=pf>.8?C_AM:C_CY;q.fillRect(62,248,bw*pf,16);txt(q,S.pw.toFixed(2)+' kW',62+bw+8,262,16,C_FG);
+ txt(q,'SOC',14,288,16,C_DM);q.fillStyle='#17262f';q.fillRect(62,274,bw,16);q.fillStyle=S.soc<20?C_RD:C_GR;q.fillRect(62,274,bw*S.soc/100,16);txt(q,S.soc.toFixed(0)+'%',62+bw+8,288,16,C_FG);
+ const rng=Math.max(0,S.soc/100*20/(2.15)*10).toFixed(0);txt(q,'RANGE',14,314,16,C_DM);txt(q,rng+' km',62,314,16,C_FG);txt(q,'ODO '+(S.dist/1000).toFixed(2)+' km',w-14-0,314+34-34,16,C_DM,'right');
+ /* heading tape */
+ q.fillStyle='#0c1a24';q.fillRect(0,332,w,36);const hd=((S.heading*57.3)%360+360)%360;
+ q.strokeStyle=C_DM;q.lineWidth=2;q.fillStyle=C_FG;q.font='bold 15px '+mono;q.textAlign='center';
+ for(let d=-50;d<=50;d+=5){const deg=Math.round(hd/5)*5+d,x=w/2+(deg-hd)*5.2,L=((deg%360)+360)%360;q.beginPath();q.moveTo(x,332);q.lineTo(x,L%10===0?348:342);q.stroke();if(L%30===0){const nm={0:'N',90:'E',180:'S',270:'W'}[L];q.fillText(nm||String(L/10|0).padStart(2,'0'),x,364)}}
+ q.fillStyle=C_AM;q.beginPath();q.moveTo(w/2,334);q.lineTo(w/2-7,324);q.lineTo(w/2+7,324);q.fill();
+ if(S.estop){q.fillStyle='rgba(180,0,0,.82)';q.fillRect(0,120,w,70);txt(q,'E-STOP   MOTORS SAFE',w/2,166,32,'#fff','center')}}
+function drawNav(q,w,h){
+ q.fillStyle=C_BG;q.fillRect(0,0,w,h);q.fillStyle='#0c1a24';q.fillRect(0,0,w,34);txt(q,'NAV',12,24,22,C_CY);txt(q,'N UP',w/2,24,18,C_DM,'center');txt(q,SW.sband?'LINK OK':'NO LINK',w-12,24,18,SW.sband?C_GR:C_RD,'right');
+ const cx=170,cy=200,r=150,sc_=r/26;q.save();q.beginPath();q.arc(cx,cy,r,0,6.3);q.clip();q.fillStyle='#0a1118';q.fillRect(cx-r,cy-r,2*r,2*r);
+ q.strokeStyle='rgba(95,240,224,.16)';q.lineWidth=1;for(let k=1;k<=3;k++){q.beginPath();q.arc(cx,cy,r*k/3,0,6.3);q.stroke()}q.beginPath();q.moveTo(cx-r,cy);q.lineTo(cx+r,cy);q.moveTo(cx,cy-r);q.lineTo(cx,cy+r);q.stroke();
+ const mx=wx=>cx+(wx-S.px)*sc_,mz=wz=>cy+(wz-S.pz)*sc_;
+ q.strokeStyle='rgba(180,190,200,.55)';q.lineWidth=2;craters.forEach(([x,z,rad])=>{q.beginPath();q.arc(mx(x),mz(z),rad*sc_,0,6.3);q.stroke()});
+ q.strokeStyle=C_CY;q.lineWidth=2;q.beginPath();TRAIL.forEach(([x,z],i)=>i?q.lineTo(mx(x),mz(z)):q.moveTo(mx(x),mz(z)));q.stroke();
+ q.fillStyle=C_AM;q.fillRect(mx(0)-5,mz(0)-5,10,10);txt(q,'LANDER',mx(0)+9,mz(0)+4,13,C_AM);
+ q.restore();q.strokeStyle=C_DM;q.lineWidth=2;q.beginPath();q.arc(cx,cy,r,0,6.3);q.stroke();
+ q.save();q.translate(cx,cy);q.rotate(S.heading-Math.PI/2);q.fillStyle=C_GR;q.beginPath();q.moveTo(14,0);q.lineTo(-9,-8);q.lineTo(-5,0);q.lineTo(-9,8);q.fill();q.restore();
+ const dh=Math.hypot(S.px,S.pz),br=((Math.atan2(-S.px,S.pz)*57.3)+360)%360;
+ txt(q,'HOME',344,70,16,C_DM);txt(q,dh.toFixed(0)+' m',344,96,26,C_FG);txt(q,'BRG '+br.toFixed(0)+'°',344,122,18,C_DM);
+ txt(q,'POS',344,160,16,C_DM);txt(q,'X '+S.px.toFixed(0)+'  Z '+S.pz.toFixed(0),344,184,17,C_FG);
+ txt(q,'S-BAND',344,222,16,C_DM);txt(q,SW.sband?'RELAY LOCKED':'OFF',344,246,17,SW.sband?C_GR:C_RD);
+ txt(q,'UHF',344,274,16,C_DM);txt(q,SW.uhf?'STANDBY':'OFF',344,298,17,SW.uhf?C_CY:C_RD);
+ txt(q,'LIDAR',344,326,16,C_DM);txt(q,SW.nav?'HAZARD MAP':'OFF',344,350,17,SW.nav?C_GR:C_RD)}
+function drawSys(q,w,h){
+ q.fillStyle=C_BG;q.fillRect(0,0,w,h);q.fillStyle='#0c1a24';q.fillRect(0,0,w,30);txt(q,'SYSTEMS',12,22,20,C_CY);txt(q,S.night?'NIGHT HIBERNATION':'DAY OPS',w-12,22,18,S.night?C_AM:C_GR,'right');
+ const bar=(x,y,bw,f,col,lab,val)=>{txt(q,lab,x,y+13,14,C_DM);q.fillStyle='#17262f';q.fillRect(x+56,y,bw,16);q.fillStyle=col;q.fillRect(x+56,y,bw*Math.max(0,Math.min(1,f)),16);txt(q,val,x+60+bw,y+13,14,C_FG)};
+ bar(10,44,110,S.soc/100,S.soc<20?C_RD:C_GR,'BATT',S.soc.toFixed(0)+'%');
+ bar(10,68,110,(S.bt+20)/80,(S.bt<5||S.bt>45)?C_AM:C_CY,'B.TEMP',S.bt.toFixed(0)+'°C');
+ bar(10,92,110,S.pv/1.1,C_CY,'PV',S.pv.toFixed(2)+'kW');
+ bar(10,116,110,S.pw/3.5,C_CY,'DRIVE',S.pw.toFixed(2)+'kW');
+ txt(q,'BUS A '+(SW.bussA?S.bus.toFixed(1)+'V':'OFF'),10,160,16,SW.bussA?C_FG:C_RD);txt(q,'BUS B '+(SW.bussB?S.bus.toFixed(1)+'V':'OFF'),10,184,16,SW.bussB?C_FG:C_RD);txt(q,'TIE '+(SW.tie?'CLOSED':'OPEN'),10,208,16,SW.tie?C_AM:C_DM);
+ ['FL','FR','RL','RR'].forEach((n,i)=>{const on=SW['m'+n];bar(250,44+i*24,70,(S.mtemp[i]-20)/80,on?C_CY:C_DM,'M-'+n,on?S.mtemp[i].toFixed(0)+'°':'OFF')});
+ txt(q,'RAD '+S.rt.toFixed(0)+'°C  DUST '+S.dust.toFixed(2)+'%',250,160,16,C_FG);txt(q,'DOORS '+(SW.rad?'OPEN':'CLOSED')+'  EDS '+(SW.eds?'ON':'OFF'),250,184,16,SW.rad?C_CY:C_AM);
+ txt(q,'SUIT',500,52,14,C_DM);txt(q,'CDR',500,76,14,C_DM);txt(q,'O2 '+S.o2[0].toFixed(0)+'%  H2O '+S.h2o[0].toFixed(0)+'%',500,96,15,SW.o2?C_GR:C_AM);
+ txt(q,'SCI',500,128,14,C_DM);txt(q,'O2 '+S.o2[1].toFixed(0)+'%  H2O '+S.h2o[1].toFixed(0)+'%',500,148,15,SW.o2?C_GR:C_AM);
+ txt(q,SW.o2?'SERVICE PORTS ACTIVE':'PORTS CLOSED',500,184,13,C_DM);
+ q.fillStyle='#0c1a24';q.fillRect(0,222,w,30);txt(q,S.estop?'WARNING  E-STOP ENGAGED':(S.bt<5||S.dust>1)?'CAUTION  '+(S.bt<5?'BATTERY COLD':'RADIATOR DUST'):'ALL SYSTEMS NOMINAL',12,243,17,S.estop?C_RD:(S.bt<5||S.dust>1)?C_AM:C_GR)}
+function drawAnn(q,w,h){
+ q.fillStyle='#05070a';q.fillRect(0,0,w,h);
+ const st=[(S.bt<5||S.bt>45)?'a':'o',(!SW.bussA||!SW.bussB)?'a':'o',(!SW.mFL||!SW.mFR||!SW.mRL||!SW.mRR)?'a':'o',S.rt>60?'a':'o',S.dust>1?'a':'o',!SW.sband?'a':'o',(S.o2[0]<20||S.o2[1]<20)?'r':'o','o',S.estop?'r':'o',(!S.drive&&!S.estop)?'g':'o',SW.tie?'a':'o','o'];
+ ANN.forEach((n,i)=>{const col=i%6,row=Math.floor(i/6),x=6+col*125,y=8+row*76,s=st[i];
+  const on=s!=='o',bg=s==='r'?'#c01818':s==='a'?'#d99200':s==='g'?'#1ea34a':'#12161c';rr(q,x,y,117,66,8);q.fillStyle=bg;q.fill();q.strokeStyle='#2b323c';q.lineWidth=2;q.stroke();
+  const L=n.split(' ');q.fillStyle=on?'#0a0a0a':'#4b5663';q.font='bold 17px '+mono;q.textAlign='center';if(L.length>1){q.fillText(L[0],x+58,y+28);q.fillText(L[1],x+58,y+50)}else q.fillText(n,x+58,y+40)})}
+function updateDisplays(){for(const k in DSP){const d=DSP[k];d.draw(d.ctx,d.w,d.h);d.tex.needsUpdate=true}}
+
+/* ================= SUITED CREW: articulated, IK-driven ================= */
+const UPV=V3(0,1,0),_d=new T.Vector3(),_v1=new T.Vector3(),_v2=new T.Vector3(),_v3=new T.Vector3();
+const seg=(m,a,b)=>{m.position.addVectors(a,b).multiplyScalar(.5);_d.subVectors(b,a);m.quaternion.setFromUnitVectors(UPV,_d.normalize())};
+/* analytic two-bone IK: returns the elbow / knee position */
+function ik(Sp,Tg,l1,l2,pole,out){
+ const d=_v1.subVectors(Tg,Sp);let D=d.length();const mx=l1+l2-1e-4;if(D>mx){d.setLength(mx);D=mx}if(D<.05)D=.05;
+ const dir=_v2.copy(d).normalize();const a=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(l1*l1-a*a,0));
+ const p=_v3.copy(pole);p.addScaledVector(dir,-p.dot(dir));if(p.lengthSq()<1e-6)p.set(0,1,0);p.normalize();
+ return out.copy(Sp).addScaledVector(dir,a).addScaledVector(p,h)}
+const sstep=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+
+/* glove: cuff, palm, four two-segment fingers, two-segment thumb. +y = fingers, +z = palm normal. */
+function makeGlove(parent,left){
+ const gl=G(parent),gi=G(gl);if(left)gi.scale.x=-1;const fing=[];
+ cyl(.057,.052,.05,0,.015,0,M.gry,gi,undefined,24);
+ rbox(.092,.088,.052,.022,0,.097,0,M.glove,gi);rbox(.07,.06,.008,.004,0,.10,-.029,M.gloveD,gi);
+ [[.034,.045,.040],[.011,.050,.044],[-.011,.048,.042],[-.033,.040,.036]].forEach(([x,l1,l2])=>{
+  const f1=G(gi);f1.position.set(x,.14,0);capsule(.0105,l1-.021,M.glove,f1).position.y=l1/2;
+  const f2=G(f1);f2.position.y=l1;capsule(.0098,l2-.02,M.glove,f2).position.y=l2/2;fing.push([f1,f2])});
+ const th=G(gi);th.position.set(.05,.07,0);const th1=G(th);capsule(.0125,.03,M.glove,th1).position.y=.026;
+ const th2=G(th1);th2.position.y=.05;capsule(.011,.022,M.glove,th2).position.y=.021;
+ return{gl,gi,fing,th,th2}}
+function setCurl(g,c){g.fing.forEach(([a,b])=>{a.rotation.x=c*1.15;b.rotation.x=c*1.35});g.th.rotation.set(c*.55,0,-.75+c*.35);g.th2.rotation.x=c*.6}
+
+const gCrew=G(R);EX.push([gCrew,[0,1.3,0]]);
+const pCrewC=pid('EVA crew: commander, left seat','CRW','Suited astronaut: hard upper torso, life-support backpack, gold-visor helmet with lights and camera, jointed arms and legs, five-finger gloves. The right glove physically grips the hand controller; the model breathes, looks ahead into turns, glances at the displays and leans in the harness.',165);
+const pCrewS=pid('EVA crew: science astronaut, right seat','CRW','Suited astronaut in the right seat. Scans the terrain, points out features, waves and rests a hand on the thigh. Either astronaut can drive from the shared hand controller.',165);
+
+function makeAstronaut(zc,role,accCss,accM,pidx){
+ use(pidx);
+ const A=G(gCrew);A.position.set(0,0,zc);
+ const hip=G(A);hip.position.set(HIP[0],HIP[1],0);
+ sph(.12,0,0,0,M.fab,hip,1.1,.85,1.5);
+ const torso=G(hip);
+ cyl(.17,.17,.04,.02,.12,0,M.gry,torso);cyl(.175,.165,.11,.025,.19,0,M.fab,torso);
+ const hut=sph(1,.03,.36,0,M.fab,torso,.175,.29,.235);
+ [-1,1].forEach(k=>{sph(.078,.03,.50,k*.235,M.fab,torso);cyl(.072,.072,.03,.03,.50,k*.272,M.gry,torso,'z')});
+ /* chest control module with LCD, buttons and role patch */
+ rbox(.05,.12,.17,.014,.215,.31,0,M.wht,torso);
+ {const c=cvs(128,80),q=c.getContext('2d');q.fillStyle='#04121a';q.fillRect(0,0,128,80);q.fillStyle='#5ff0e0';q.font='bold 17px '+mono;q.fillText('O2  98%',8,22);q.fillStyle='#3dff7a';q.fillText('PWR OK',8,44);q.fillStyle='#ffb000';q.fillText('CO2 0.2',8,66);
+  const lcd=reg(new T.Mesh(new T.PlaneGeometry(.075,.047),new T.MeshBasicMaterial({map:ctex(c),toneMapped:false})));lcd.position.set(.2415,.335,0);lcd.rotation.y=Math.PI/2;torso.add(lcd)}
+ [[-.05,.26],[0,.26],[.05,.26],[-.05,.285],[.05,.285]].forEach(([z,y],i)=>cyl(.009,.009,.008,.243,y,z,i%2?M.org:M.alD,torso,'x',12));
+ canvasText(role,.072,.03,.19,.43,-.115,Math.PI/2-.55,torso,'#fff',accCss);
+ /* life-support backpack */
+ rbox(.20,.50,.36,.035,-.245,.34,0,M.wht,torso);rbox(.07,.28,.30,.02,-.37,.31,0,M.mlt,torso);
+ for(let k=0;k<6;k++)box(.15,.006,.012,-.25,.592,-.12+k*.048,M.alD,torso);
+ cyl(.04,.04,.12,-.43,.30,0,M.alD,torso,'x',20);tube([-.30,.60,.1],[-.30,.82,.1],.006,M.al,torso,6);sph(.011,-.30,.82,.1,M.red,torso);
+ [-1,1].forEach(k=>{cyl(.02,.02,.04,-.20,.12,k*.19,M.alD,torso,'z',14);rbox(.20,.06,.02,.01,-.25,.36,k*.185,M.gold,torso)});
+ /* neck ring and head */
+ const neck=mesh(new T.TorusGeometry(.105,.02,10,32),M.gry,torso,.04,.62,0);neck.rotation.x=Math.PI/2;
+ const head=G(torso);head.position.set(.04,.62,0);head.rotation.order='YZX';
+ sph(.18,0,.16,0,M.wht,head,1.03,1,1);
+ const vis=mesh(new T.SphereGeometry(.192,48,28,Math.PI-1.25,2.5,.52,1.5),M.visor.clone(),head,.003,.162,0);vis.material.side=T.DoubleSide;
+ mesh(new T.SphereGeometry(.17,32,20,Math.PI-1.1,2.2,.62,1.3),M.face,head,.012,.162,0);
+ const rim=mesh(new T.TorusGeometry(.187,.012,8,40),M.alD,head,0,.16,0);rim.rotation.x=Math.PI/2;
+ [-1,1].forEach(k=>{cyl(.04,.04,.03,-.02,.15,k*.178,M.alD,head,'z',20);rbox(.06,.035,.045,.012,.09,.30,k*.09,M.alD,head);sph(.014,.12,.30,k*.09,E.w,head)});
+ rbox(.045,.045,.06,.01,.10,.12,.17,M.blk,head);
+ /* limbs */
+ const lj=[V3(HIP[0],HIP[1],-.11),V3(HIP[0],HIP[1],.11)];
+ const shO=[G(torso),G(torso)];shO[0].position.set(.03,.50,-.235);shO[1].position.set(.03,.50,.235);
+ const mkArm=k=>{const up=capsule(.058,.30-.116,M.fab,A),el=sph(.062,0,0,0,M.fab,A),fo=capsule(.05,.28-.1,M.fab,A);
+  cyl(.0625,.0625,.03,0,0,0,accM,up,undefined,24);cyl(.0545,.0545,.026,0,.03,0,accM,fo,undefined,24);cyl(.056,.056,.03,0,.125,0,M.gry,fo,undefined,24);
+  return{up,el,fo,gv:makeGlove(A,k<0)}};
+ const mkLeg=()=>{const th=capsule(.088,.43-.176,M.fab,A),kn=sph(.092,0,0,0,M.fab,A),sh=capsule(.076,.43-.152,M.fab,A);
+  cyl(.093,.093,.03,0,0,0,M.gry,th);cyl(.08,.08,.03,0,.19,0,M.gry,sh);
+  const boot=G(A);rbox(.31,.13,.13,.045,.065,-.045,0,M.fab,boot);rbox(.12,.14,.135,.05,.0,.02,0,M.fab,boot);box(.34,.035,.14,.07,-.115,0,M.rub,boot);
+  for(let q=0;q<6;q++)box(.008,.014,.14,-.07+q*.052,-.14,0,M.rub,boot);return{th,kn,sh,boot}};
+ return{A,hip,torso,head,hut,shO,lj,role,zc,limb:{L:mkArm(-1),R:mkArm(1)},leg:[mkLeg(),mkLeg()],knee:[V3(0,0,0),V3(0,0,0)],
+  lean:{x:0,z:0,vx:0,vz:0},gaze:{y:0,p:0},ev:{type:'rest',t0:0,dur:4,next:3+Math.random()*3},ph:Math.random()*6}}
+const CREW=[makeAstronaut(-ZS,'CDR','#c92b1f',M.red,pCrewC),makeAstronaut(ZS,'SCI','#2b6fd6',M.blu,pCrewS)];
+
+function orientGlove(gl,fd,pd){const bm=orientGlove.m||(orientGlove.m=new T.Matrix4()),bx=orientGlove.x||(orientGlove.x=V3(0,0,0)),by=orientGlove.y||(orientGlove.y=V3(0,0,0)),bz=orientGlove.z||(orientGlove.z=V3(0,0,0));
+ by.copy(fd).normalize();bx.crossVectors(by,pd).normalize();bz.crossVectors(bx,by).normalize();bm.makeBasis(bx,by,bz);gl.quaternion.setFromRotationMatrix(bm)}
+const _wr=new T.Vector3(),_el=new T.Vector3(),_w2=new T.Vector3();
+function armTo(a,key,Sp,tgt,fd,pd,curl,pole){
+ const l=a.limb[key];_wr.copy(tgt).addScaledVector(_v1.copy(fd).normalize(),-.095);
+ ik(Sp,_wr,.30,.28,pole,_el);seg(l.up,Sp,_el);l.el.position.copy(_el);
+ _w2.copy(_wr);_d.subVectors(_w2,_el);if(_d.length()>.28)_w2.copy(_el).addScaledVector(_d.normalize(),.28);
+ seg(l.fo,_el,_w2);l.gv.gl.position.copy(_w2);orientGlove(l.gv.gl,fd,pd);setCurl(l.gv,curl)}
+const ANK=[V3(.24,.79,-.11),V3(.24,.79,.11)];
+function legsFor(a){a.leg.forEach((l,i)=>{const hipJ=a.lj[i],ank=ANK[i],kn=ik(hipJ,ank,.43,.43,V3(0,1,(i?1:-1)*.18),a.knee[i]);
+ seg(l.th,hipJ,kn);l.kn.position.copy(kn);seg(l.sh,kn,ank);l.boot.position.copy(ank);l.boot.rotation.z=.30})}
+CREW.forEach(legsFor);
+
+/* ---- per-frame animation ---- */
+const _sh=new T.Vector3(),_tg=new T.Vector3(),_ev=new T.Vector3(),_fd=new T.Vector3(),_pd=new T.Vector3(),_fe=new T.Vector3(),_pe=new T.Vector3(),_pl=new T.Vector3();
+function updateCrew(dt,t){
+ R.updateMatrixWorld(true);
+ CREW.forEach((a,idx)=>{
+  const L=a.lean,drv=idx===0;
+  /* harness lean: spring-damper driven by lateral and longitudinal acceleration */
+  const tx=-.11*S.latA,tz=.07*S.lonA;L.vx+=((tx-L.x)*55-L.vx*8)*dt;L.vz+=((tz-L.z)*55-L.vz*8)*dt;L.x+=L.vx*dt;L.z+=L.vz*dt;
+  const b=Math.sin(t*1.5+a.ph),vib=S.drive?(.0035*Math.sin(t*23+a.ph)+.0025*Math.sin(t*14.3+a.ph*2))*Math.min(1,S.speed/8):0;
+  a.torso.rotation.set(L.x,0,L.z+.006*b);a.torso.position.y=vib;
+  a.hut.scale.set(.175*(1+.012*b),.29*(1+.017*b),.235*(1+.014*b));
+  /* gaze and events */
+  const ev=a.ev;if(t>ev.next){if(drv){ev.type=Math.random()<.5?'glance':'rest';ev.dur=1.4}else{const r=Math.random();ev.type=r<.4?'point':r<.7?'wave':'rest';ev.dur=ev.type==='wave'?2.6:3.2}ev.t0=t;ev.next=t+ev.dur+4+Math.random()*6}
+  const e=ev.type==='rest'?0:sstep((t-ev.t0)/.6)*(1-sstep((t-ev.t0-ev.dur+.6)/.6));
+  let ty,tp;
+  if(drv){ty=-.9*S.yawRate+.04*Math.sin(t*.4);tp=-.04;if(ev.type==='glance'){ty=ty*(1-e)+(.0)*e;tp=tp*(1-e)-.5*e}}
+  else{ty=.55*Math.sin(t*.33+a.ph)-.1;tp=-.06+.05*Math.sin(t*.5);if(ev.type==='point'){ty=ty*(1-e)-.75*e;tp=tp*(1-e)+.0*e}if(ev.type==='wave'){ty=ty*(1-e)+.45*e}}
+  a.gaze.y+=(ty-a.gaze.y)*Math.min(1,dt*4);a.gaze.p+=(tp-a.gaze.p)*Math.min(1,dt*4);
+  a.head.rotation.set(0,a.gaze.y,a.gaze.p);
+  a.torso.updateMatrixWorld(true);
+  /* arms */
+  const sL=a.shO[0],sR=a.shO[1],ptL=V3(-.35,-.9,-.5),ptR=V3(-.35,-.9,.5);
+  const thigh=(i)=>_tg.copy(a.lj[i]).add(a.knee[i]).multiplyScalar(.5).add(V3(0,.115,0));
+  const toA=(o,out)=>{o.getWorldPosition(out);return a.A.worldToLocal(out)};
+  if(drv){
+   toA(HCGRIP,_tg);toA(sR,_sh);
+   armTo(a,'R',_sh,_tg,_fd.set(1,-.12,0),_pd.set(0,0,-1),.62,ptR.set(-.3,-.9,.5));
+   toA(sL,_sh);thigh(0);armTo(a,'L',_sh,_tg,_fd.set(1,0,.12),_pd.set(0,-1,0),.25,ptL)}
+  else{
+   toA(sL,_sh);thigh(0);armTo(a,'L',_sh,_tg,_fd.set(1,0,.12),_pd.set(0,-1,0),.25,ptL);
+   toA(sR,_sh);const rest=thigh(1).clone();
+   const dirP=V3(1,.10,.60).normalize();
+   let tgt=rest,fd=_fd.set(1,0,-.12),pd=_pd.set(0,-1,0),cu=.25;
+   if(ev.type==='point'&&e>0){_ev.copy(_sh).addScaledVector(dirP,.56);tgt=_tg.copy(rest).lerp(_ev,e);fd=_fd.set(1,0,-.12).lerp(dirP,e);cu=.25*(1-e)+.02*e;pd=_pd.set(0,-1,0)}
+   else if(ev.type==='wave'&&e>0){_ev.set(_sh.x+.12,_sh.y+.50,_sh.z+.14+.11*Math.sin(t*9));tgt=_tg.copy(rest).lerp(_ev,e);fd=_fd.set(1,0,-.12).lerp(V3(0,1,.15),e);pd=_pd.set(0,-1,0).lerp(V3(1,0,0),e);cu=.25*(1-e)+.05*e}
+   armTo(a,'R',_sh,tgt,fd,pd,cu,_pl.set(-.2,-.5*(1-e)-.2,.9))}
+ })}
+
+/* ================= THERMAL: radiators, heat pipes, dust-shield doors ================= */
+const pRad=pid('Radiators + loop heat pipes','THM','Louvred radiator panels on both sides reject waste heat to space. Copper loop heat pipes carry heat from the battery and electronics with no moving parts. Sink temperature depends on what the panel can see; see the documentation for the view-factor limits.',35);
+const pDoor=pid('Dust-shield doors with electrode grid','THM','Hinged doors carry gold electrode grids for electrodynamic dust removal. Open by day they act as sun shades and radiator wings; closed at night and when parked they hold heat in and keep dust off.',0);
+const gRad=G(R);EX.push([gRad,[0,.2,0]]);
+const cu=mk(0xb87333,.9,.35),DOORS=[];
+const edsT=(()=>{const c=cvs(256,64),x=c.getContext('2d');x.fillStyle='#f4f4f1';x.fillRect(0,0,256,64);x.strokeStyle='#c9a227';x.lineWidth=2;for(let i=0;i<256;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i,64);x.stroke()}x.strokeStyle='#8a8f98';x.lineWidth=3;x.strokeRect(2,2,252,60);return ctex(c)})();
+[-1,1].forEach(k=>{
+ use(pRad);box(1.3,.42,.03,-.2,.84,k*.78,M.wht,gRad);for(let i=0;i<14;i++)box(1.28,.012,.045,-.2,.655+i*.027,k*.80,M.al,gRad);
+ [-.8,.4].forEach(x=>[.66,1.03].forEach(y=>tube([x,y,k*.745],[x,y,k*.77],.012,M.al,gRad,8)));
+ curve([[-.75,.70,k*.745],[-.2,.70,k*.745],[.35,.70,k*.745],[.55,.62,k*.60],[.55,.55,k*.30]],.009,cu,gRad);
+ curve([[-.75,.98,k*.745],[-.2,.98,k*.745],[.35,.98,k*.745],[.55,.70,k*.62],[.55,.58,k*.32]],.009,cu,gRad);
+ use(pDoor);const dv=G(gRad);dv.position.set(-.2,1.12,k*.85);
+ mesh(new T.BoxGeometry(1.3,.42,.018),[M.wht,M.wht,M.wht,M.wht,new T.MeshStandardMaterial({map:edsT,roughness:.6,metalness:.2}),new T.MeshStandardMaterial({map:edsT,roughness:.6,metalness:.2})],dv,0,-.21,0);
+ cyl(.012,.012,1.32,0,0,0,M.alD,dv,'x',12);DOORS.push([dv,k])});
+
+/* ================= ROOF: PV array + radiation canopy + beacon ================= */
+const pPV=pid('PV roof array','PWR','2.85 m2 of 30 percent cells give about 1.0 kW in sunlight and shade the crew. Mounted on the roll cage, tilt-free so the vehicle can drive in any heading.',11);
+const pCan=pid('Radiation canopy','CRW','Hydrogen-rich polyethylene slab under the roof. It slows solar-particle-event protons. The vehicle is unpressurised, so a major storm still means returning to the lander or a shelter.',30);
+pvTex.wrapS=pvTex.wrapT=T.RepeatWrapping;pvTex.repeat.set(2.4,2.0);
+const gRoof=G(R);EX.push([gRoof,[0,1.5,0]]);
+use(pPV);mesh(new T.BoxGeometry(1.72,.035,1.50),[M.cf,M.cf,M.pv,M.cf,M.cf,M.cf],gRoof,-.15,2.245,0);box(1.74,.012,1.52,-.15,2.222,0,M.alD,gRoof);
+use(pCan);mesh(new T.BoxGeometry(1.70,.014,1.44),mk(0xe8ece8,0,.8,{transparent:true,opacity:.9}),gRoof,-.15,2.171,0);
+const pBeacon=pid('Strobe beacon','SAF','Amber strobe so a rescue crew or vehicle can find the rover in the dark.',0);
+const bcn=cyl(.05,.05,.07,.50,2.29,-.62,E.a,gRoof);sph(.05,.50,2.325,-.62,E.a,gRoof);const bcnM=E.a;
+
+/* ================= NAVIGATION MAST + COMMS ================= */
+const pMast=pid('Navigation mast: stereo cameras + LiDAR','COM','Stereo navigation cameras for autonomous and remote driving, a 360 degree LiDAR for hazard mapping, a retro-reflector so orbiters can range the rover, and a sun sensor.',10);
+const gCom=G(R);EX.push([gCom,[0,1.9,0]]);
+tube([.40,2.20,-.72],[.40,2.20,.72],.016,M.al,gCom,10);
+tube([.4,2.26,0],[.4,2.66,0],.03,M.al,gCom,14);rbox(.10,.09,.50,.02,.42,2.68,0,M.blk,gCom);
+[-.2,.2].forEach(z=>{cyl(.032,.032,.06,.475,2.68,z,M.blk,gCom,'x',20);cyl(.022,.022,.02,.51,2.68,z,E.cy,gCom,'x',16);cyl(.02,.02,.05,.46,2.68,z*.4,M.blk,gCom,'x',14)});
+cyl(.07,.07,.11,.4,2.78,0,M.blk,gCom,undefined,28);cyl(.074,.074,.02,.4,2.735,0,M.blu,gCom,undefined,28);rbox(.12,.03,.12,.01,.4,2.85,0,M.gold,gCom);
+const pDish=pid('S-band high-gain dish + UHF whip','COM','0.6 m steerable dish (about 20 dBi) for data and video through a lunar relay satellite, on a two-axis gimbal. UHF whip is the backup link.',6);
+tube([-1.62,.78,.62],[-1.62,2.2,.62],.028,M.al,gCom,12);tube([-1.62,1.7,.62],[-.95,2.2,.72],.014,M.al,gCom,8);
+cyl(.05,.05,.1,-1.62,2.22,.62,M.alD,gCom);
+const dish=mesh(new T.SphereGeometry(.30,40,14,0,Math.PI*2,0,.8),mk(0xeeeeee,.6,.28,{side:T.DoubleSide}),gCom,-1.62,2.38,.62);dish.rotation.set(0,0,.55);
+tube([-1.62,2.26,.62],[-1.5,2.62,.62],.01,M.al,gCom,6);cyl(.022,.022,.06,-1.485,2.645,.62,M.gold,gCom);
+tube([-1.62,.78,-.62],[-1.62,2.75,-.62],.008,M.al,gCom,6);sph(.012,-1.62,2.75,-.62,M.blk,gCom);
+
+/* ================= LIGHTS ================= */
+const pLight=pid('LED headlights, tail + reverse lights','LGT','Two 6,000 lm light bars and pods light the way in lunar night and permanently shadowed craters. Red tail and brake lights with white reverse lights.',4);
+const gLt=G(R);EX.push([gLt,[0,.2,0]]);
+box(.05,.06,1.0,1.72,.88,0,E.w,gLt);[-.45,.45].forEach(z=>{rbox(.08,.12,.2,.02,1.72,.76,z,E.w,gLt);rbox(.06,.08,.2,.02,-1.68,.86,z,E.r,gLt);box(.05,.04,.1,-1.69,.78,z,E.w,gLt)});
+box(.05,.05,.6,-1.69,.96,0,E.r,gLt);
+const spots=[];[-.45,.45].forEach(z=>{const s=new T.SpotLight(0xfff2dd,700,45,.5,.6,2);s.position.set(1.76,.8,z);s.target.position.set(10,0,z*2);R.add(s,s.target);spots.push(s)});
+const pHaz=pid('Hazard cameras + rear camera','COM','Wide-angle cameras that see rocks and holes in front of the bumper. A rear camera covers reversing.',0);
+[-.3,.3].forEach(z=>{rbox(.05,.05,.07,.01,1.70,.99,z,M.blk,gLt);cyl(.016,.016,.02,1.735,.99,z,E.cy,gLt,'x',14)});rbox(.05,.05,.07,.01,-1.70,.98,0,M.blk,gLt);
+
+/* ================= CARGO ================= */
+const pCargo=pid('Cargo bay, 500 kg rated','CGO','Deck with a tie-down cage. Heavy items go low and central to protect stability. Rated for 500 kg: four 125 kg crates.',500);
+const gCg=G(R);EX.push([gCg,[-1.2,0,0]]);
+[[-1.6,-.56],[-1.6,.56],[-1.08,-.56],[-1.08,.56]].forEach(([x,z])=>tube([x,.808,z],[x,1.66,z],.016,M.al,gCg,10));
+[-.56,.56].forEach(z=>tube([-1.6,1.66,z],[-1.08,1.66,z],.016,M.al,gCg,10));[-1.6,-1.08].forEach(x=>tube([x,1.66,-.56],[x,1.66,.56],.016,M.al,gCg,10));
+const pCrate=pid('Payload crates x4','CGO','Standard crates held by red straps; the load is spread over the rear deck and both rails.',0);
+[-.27,.27].forEach(z=>[1.008,1.408].forEach(y=>{rbox(.46,.39,.50,.015,-1.35,y,z,M.cf,gCg);rbox(.465,.04,.505,.01,-1.35,y+.17,z,M.org,gCg);[-.12,.12].forEach(d=>box(.05,.395,.508,-1.35+d,y,z,M.red,gCg))}));
+const pRack=pid('Tool rack','CGO','Holds a shovel and core-sample tubes within reach of the crew.',0);
+tube([-1.55,.9,-.66],[-1.12,.9,-.66],.012,M.al,gCg,8);for(let k=0;k<3;k++)cyl(.02,.02,.42,-1.34,.98+k*.08,-.66,M.wht,gCg,'x');
+
+/* ================= SCIENCE DECK + SAMPLE ARM ================= */
+const pSci=pid('Science deck + instruments','SCI','Mounting plate for instruments with standard power and data connectors: a neutron spectrometer (blue), a sample bin and a ground-penetrating-radar antenna under the deck.',18);
+const gSc=G(R);EX.push([gSc,[1.4,.3,0]]);
+box(.82,.03,1.2,1.27,.975,0,M.cf,gSc);
+[-.42,.42].forEach(z=>tube([.9,.94,z],[1.68,.94,z],.012,M.al,gSc,8));
+cyl(.075,.075,.5,1.2,1.07,-.34,M.blu,gSc,'x');cyl(.085,.085,.03,1.46,1.07,-.34,M.alD,gSc,'x');
+rbox(.26,.14,.30,.02,1.52,1.06,-.32,M.blk,gSc);rbox(.27,.02,.31,.01,1.52,1.14,-.32,M.org,gSc);
+for(let k=0;k<4;k++)cyl(.01,.01,.36,.95,1.04,-.28+k*.11,M.al,gSc,'x');
+const pArm=pid('Sample arm','SCI','Three-joint arm with a two-finger gripper for picking up rocks and placing instruments without kneeling in a pressurised suit.',0);
+cyl(.07,.08,.06,1.04,1.02,.32,M.alD,gSc);sph(.06,1.04,1.1,.32,M.gry,gSc);tube([1.04,1.1,.32],[1.28,1.42,.36],.032,M.al,gSc,12);sph(.045,1.28,1.42,.36,M.gry,gSc);
+tube([1.28,1.42,.36],[1.56,1.20,.44],.026,M.al,gSc,12);sph(.038,1.56,1.20,.44,M.gry,gSc);rbox(.1,.06,.08,.015,1.62,1.17,.44,M.blk,gSc);
+[-.03,.03].forEach(z=>box(.09,.012,.012,1.69,1.14,.44+z,M.alD,gSc));
+
+/* ================= SAFETY + CREW SERVICE ================= */
+const pFire=pid('Fire extinguisher','SAF','Bottle for an electrical or battery fire near the crew, with a discharge hose.',0);
+cyl(.06,.06,.30,-1.01,1.04,0,M.red,gCab,undefined,24);cyl(.02,.02,.05,-1.01,1.21,0,M.alD,gCab);
+const pFA=pid('First-aid kit','SAF','Medical supplies within reach of both seats.',0);
+rbox(.12,.16,.06,.012,.60,1.20,.78,M.wht,gCab);box(.09,.018,.062,.60,1.20,.78,M.red,gCab);box(.018,.09,.062,.60,1.20,.78,M.red,gCab);
+const pO2=pid('Backup oxygen bottles x2','SAF','Composite bottles that feed the seat ports and give an emergency supply.',0);
+[-.36,.36].forEach(z=>{cyl(.065,.065,.5,1.3,.86,z,M.blu,gSc,'x');sph(.065,1.55,.86,z,M.blu,gSc);sph(.065,1.05,.86,z,M.blu,gSc)});
+const pStep=pid('Boarding steps x2','CRW','Footplates sized for suit boots, with grip bars, so a crew member can climb in wearing a bulky suit.',0);
+[-1,1].forEach(k=>{box(.5,.03,.20,-.15,.47,k*.88,M.alD,gCab);for(let q=0;q<5;q++)box(.03,.032,.2,-.34+q*.1,.47,k*.88,M.blk,gCab);tube([-.35,.47,k*.78],[-.35,.60,k*.73],.012,M.al,gCab,8);tube([.05,.47,k*.78],[.05,.60,k*.73],.012,M.al,gCab,8)});
+
+/* labels printed on the vehicle */
+use(pCargo);canvasText('PAYLOAD 500 kg',.4,.09,-1.35,1.62,.532,0,gCg);canvasText('PAYLOAD 500 kg',.4,.09,-1.35,1.62,-.532,Math.PI,gCg);
+use(pRad);canvasText('LUNAR-R1',.5,.12,-.2,.58,.80,0,gRad);canvasText('LUNAR-R1',.5,.12,-.2,.58,-.80,Math.PI,gRad);
+
+/* ================= BOUNDS, MASS PROPERTIES ================= */
+function localBox(){const sp=R.position.clone(),sr=R.rotation.clone();R.position.set(0,0,0);R.rotation.set(0,0,0);R.updateMatrixWorld(true);
+ const b=new T.Box3();R.traverse(o=>{if(o.isMesh&&o.visible&&!(o.userData.skipBox))b.expandByObject(o,true)});R.position.copy(sp);R.rotation.copy(sr);R.updateMatrixWorld(true);return b}
+const BOX=localBox();
+const DIM={L:BOX.max.x-BOX.min.x,W:BOX.max.z-BOX.min.z,H:BOX.max.y-BOX.min.y,x0:BOX.min.x,x1:BOX.max.x,z0:BOX.min.z,z1:BOX.max.z,y1:BOX.max.y};
+function frameMass(){let m=0,cx=0,cy=0,cz=0;FR.M.forEach(([a,b,t])=>{const A=FR.N[a],B=FR.N[b],s=SEC[t],L=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),ar=Math.PI/4*(s.od*s.od-(s.od-2*s.t)*(s.od-2*s.t)),w=ar*L*MAT[s.m].rho;m+=w;cx+=w*(A[0]+B[0])/2;cy+=w*(A[1]+B[1])/2;cz+=w*(A[2]+B[2])/2});return{m,x:cx/m,y:cy/m,z:cz/m}}
+function massProps(){const f=frameMass(),fm=f.m*1.25;const rows=[['Space frame tubes + brackets (25% joint allowance)',fm,f.x,f.y,f.z]];MT.forEach(r=>rows.push([r[1],r[2],r[3],r[4],r[5]]));
+ let dry=0,dx=0,dy=0,dz=0;rows.forEach(r=>{dry+=r[1];dx+=r[1]*r[2];dy+=r[1]*r[3];dz+=r[1]*r[4]});
+ let g=dry,gx=dx,gy=dy,gz=dz;MT_LOAD.forEach(r=>{g+=r[2];gx+=r[2]*r[3];gy+=r[2]*r[4];gz+=r[2]*r[5]});
+ return{rows,dry,dryCG:[dx/dry,dy/dry,dz/dry],gross:g,cg:[gx/g,gy/g,gz/g],frame:f}}
+const MP=massProps();
+const GL=1.62;
+
+/* ================= UI STATE ================= */
+const st={drive:true,lab:false,ex:false,wf:false,or:false,view:'orbit',pov:false,ui:true,night:false,dim:false,pl:false,sp:false};
+let exv=0,tt=0,sel=-1;const selOrig=[];
+/* ---- switch handling ---- */
+function setSwitch(key,v){SW[key]=v;SWITCHES.filter(s=>s.key===key).forEach(s=>{s.lever.rotation.x=v?-.42:.42;s.led.emissiveIntensity=v?1.5:.05;s.led.emissive.setHex(key==='tie'?0xffb000:0x2cff66)});
+ if(key==='head')spots.forEach(s=>s.intensity=v?(S.night?1500:700):0);}
+SWITCHES.forEach(s=>setSwitch(s.key,SW[s.key]));SW.rad=1;
+function setMode(i){S.mode=i;S.drive=i===2||i===3;MODEK.userData.knob.rotation.z=-[-2.3,-1.15,0,1.15][i];$('bDrive').classList.toggle('on',i===2)}
+function setEstop(v){S.estop=v;ESTOP.userData.cap.position.z=v?.026:.036}
+function pressSwitch(k){if(k==='estop')setEstop(!S.estop);else if(k==='mode')setMode((S.mode+1)%4);else setSwitch(k,SW[k]?0:1)}
+setMode(2);setEstop(false);
+
+/* ---- part highlight: clone materials of the selected part's meshes with an emissive tint ---- */
+function clearSel(){selOrig.forEach(([m,mat])=>m.material=mat);selOrig.length=0;sel=-1;$('pi').style.display='none'}
+function selectPart(i){clearSel();sel=i;PM[i].forEach(m=>{const mt=m.material;if(Array.isArray(mt)||!mt.emissive||mt.isMeshBasicMaterial||mt.emissiveIntensity>.3)return;const c=mt.clone();c.emissive=new T.Color(0xff6a13);c.emissiveIntensity=.55;selOrig.push([m,mt]);m.material=c});
+ const p=PARTS[i],kg=p.mass?'<span class="kg">'+p.mass+' kg'+(PM[i].length>0?'':'')+'</span>':'';
+ $('pi').innerHTML='<b>'+p.name+'</b>'+kg+'<div class="id">LR1-'+p.sub+'-'+String(i+1).padStart(2,'0')+' &middot; '+SUB[p.sub]+'</div><p>'+p.desc+'</p>';$('pi').style.display='block'}
+const SUB={STR:'Structure',MOB:'Mobility',PWR:'Power',THM:'Thermal',CRW:'Crew',HMI:'Cockpit HMI',CGO:'Cargo',SCI:'Science',COM:'Comms and navigation',LGT:'Lighting',SAF:'Safety'};
+const rc=new T.Raycaster(),mv=new T.Vector2();let pd=[0,0];
+rd.domElement.addEventListener('pointerdown',e=>pd=[e.clientX,e.clientY]);
+rd.domElement.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>5)return;mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);rc.setFromCamera(mv,cam);
+ const hits=rc.intersectObject(R,true).filter(h=>h.object.isMesh&&h.object.visible);if(!hits.length){clearSel();return}
+ let o=hits[0].object,sw=null,pt=null;while(o){if(sw===null&&o.userData.sw)sw=o.userData.sw;if(pt===null&&o.userData.part!==undefined)pt=o.userData.part;o=o.parent}
+ if(sw){pressSwitch(sw);if(pt!=null)selectPart(pt);return}if(pt!==null&&pt>=0)selectPart(pt)});
+
+/* ---- buttons ---- */
+const tgl=(id,key,fn)=>{const b=$(id);b.onclick=()=>{st[key]=!st[key];b.classList.toggle('on',st[key]);fn&&fn()}};
+$('bDrive').onclick=()=>{setMode(S.mode===2?0:2)};
+tgl('bLab','lab');tgl('bEx','ex',()=>{clearSel()});tgl('bOr','or',()=>oc.autoRotate=st.or);tgl('bDim','dim',()=>{dg.visible=st.dim});
+const mats=new Set();R.traverse(o=>{if(o.isMesh&&!o.userData.keep){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.isMeshStandardMaterial)mats.add(m)})}});
+const mat0=new Map();mats.forEach(m=>mat0.set(m,m.color.getHex()));
+tgl('bWf','wf',()=>mats.forEach(m=>{m.wireframe=st.wf;m.color.setHex(st.wf?0x5ff0e0:mat0.get(m))}));
+$('bNt').onclick=()=>{st.night=!st.night;$('bNt').classList.toggle('on',st.night);S.night=st.night;const n=st.night;
+ sc.environment=n?null:ENV;sun.intensity=n?.04:3.4;fill.intensity=n?.1:.45;amb.intensity=n?.03:.16;setSwitch('rad',n?0:1);if(n)setSwitch('head',1);spots.forEach(s=>s.intensity=SW.head?(n?1500:700):0);
+ $('md').innerHTML=n?'<b>NIGHT HIBERNATION</b> &middot; radiator doors closed &middot; 80 W keep-alive':'<b>DAY OPS</b> &middot; radiator doors open &middot; PV 1.0 kW peak'};
+$('bLt').onclick=()=>{const v=SW.head?0:1;setSwitch('head',v);setSwitch('tail',v);$('bLt').classList.toggle('on',!!v)};
+$('bUi').onclick=()=>{st.ui=!st.ui;document.body.classList.toggle('clean',!st.ui)};
+addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H')$('bUi').click()});
+/* layers: chassis only */
+const gAll={chassis:[gFr,gBat,...CORNERS],cabin:[gCab],crew:[gCrew],body:[gRoof,gCom,gRad,gLt,gCg,gSc]};
+$('bCh').onclick=()=>{st.ch=!st.ch;$('bCh').classList.toggle('on',st.ch);['cabin','crew','body'].forEach(k=>gAll[k].forEach(g=>g.visible=!st.ch));if(st.ch){setView('chassis')}};
+
+/* ================= CAMERA VIEWS ================= */
+const VIEWS={
+ orbit:null,
+ hero:{p:[5.2,2.3,4.6],t:[-.1,1.05,0]},
+ front:{p:[5.4,1.3,.4],t:[0,1.0,0]},
+ side:{p:[.2,1.25,6.0],t:[0,1.05,0]},
+ top:{p:[.01,8.4,.02],t:[0,.8,0]},
+ chassis:{p:[3.6,2.6,3.8],t:[0,.6,0]},
+ crew:{p:[1.9,2.15,-1.55],t:[-.35,1.45,.05],fov:46},
+ dash:{p:[-.80,1.70,0],t:[.62,1.12,0],fov:56,att:1},
+ pov:{p:[-.30,1.74,-.36],t:[.62,1.18,-.05],fov:78,att:1}};
+let tw=null;
+function setView(k){const v=VIEWS[k];st.view=k;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));
+ st.pov=k==='pov';CREW[0].head.visible=!st.pov;oc.enabled=!(v&&v.att);
+ if(!v){tw=null;cam.fov=40;cam.updateProjectionMatrix();return}
+ if(v.att){tw=null;cam.fov=v.fov;cam.updateProjectionMatrix();return}
+ tw={p0:R.worldToLocal(cam.position.clone()),t0:R.worldToLocal(oc.target.clone()),p1:V3(...v.p),t1:V3(...v.t),f0:cam.fov,f1:v.fov||40,k:0}}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+oc.addEventListener('start',()=>{if(tw)tw=null;if(VIEWS[st.view]&&VIEWS[st.view].att)setView('orbit')});
+
+/* ================= PANELS ================= */
+const f1=(v,d=1)=>v.toFixed(d);
+function specHTML(){const R_=RESULTS||{};const m=MP;
+ const rows=[['Role','Unpressurised 4x4 crew rover: 2 suited astronauts, 500 kg payload'],
+ ['Envelope','<b>'+f1(DIM.L,2)+' m</b> L x <b>'+f1(DIM.W,2)+' m</b> W x <b>'+f1(DIM.H,2)+' m</b> H, wheelbase 2.8 m, track 2.0 m, belly clearance 0.28 m'],
+ ['Mass','Dry <b>'+f1(m.dry,0)+' kg</b>, gross <b>'+f1(m.gross,0)+' kg</b>; weight '+f1(m.gross*GL,0)+' N at 1.62 m/s2'],
+ ['CG (gross)','x '+f1(m.cg[0],2)+', y '+f1(m.cg[1],2)+', z '+f1(m.cg[2],2)+' m; static rollover '+f1(Math.atan(1.0/m.cg[1])*57.3,0)+' deg'],
+ ['Frame','158 tubes, 69 nodes: Al-Li 2195 floor grid and towers, Ti-6Al-4V roll cage; '+f1(m.frame.m,0)+' kg of tube'],
+ ['Drive','4 in-wheel BLDC motors, 50:1 harmonic drive, 4-wheel steer, torque vectoring'],
+ ['Wheels','0.84 m woven NiTi superelastic mesh, no air, no punctures'],
+ ['Power','25 kWh solid-state pack, 1.0 kW PV roof, dual 120 V bus'],
+ ['Cockpit','3 displays, 2 switch panels (20 guarded toggles), 12-tile annunciator, e-stop, 4-mode selector, dual-redundant hand controller']];
+ return '<table>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table>'}
+function massHTML(){const m=MP;return '<table>'+m.rows.map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+f1(r[1],1)+'</td></tr>').join('')+'<tr class="s"><td>Dry mass</td><td class="n">'+f1(m.dry,0)+'</td></tr>'+MT_LOAD.map(r=>'<tr><td>'+r[1]+'</td><td class="n">'+f1(r[2],0)+'</td></tr>').join('')+'<tr class="s"><td>Gross mass</td><td class="n">'+f1(m.gross,0)+'</td></tr></table>'}
+function feaHTML(){const r=RESULTS&&RESULTS.fea;if(!r)return '<p class="mut">Stress analysis results are loaded with the documentation build.</p>';
+ return '<table>'+r.cases.map(c=>'<tr><td>'+c.name+'</td><td class="n">max '+f1(c.maxStressMPa,0)+' MPa<br><span class="mut">MS '+f1(c.minMS,2)+'</span></td></tr>').join('')+'<tr><td>Torsional stiffness</td><td class="n">'+f1(r.torsion.knmdeg,2)+' kNm/deg</td></tr></table><p class="mut">Beam-element model of the 158-tube frame. Bare frame, first-order, see documentation for assumptions.</p>'}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tp').forEach(p=>p.hidden=p.id!==b.dataset.t)};
+$('tp-spec').innerHTML=specHTML();$('tp-mass').innerHTML=massHTML();$('tp-fea').innerHTML=feaHTML();
+{const box=$('tp-parts');Object.keys(SUB).forEach(k=>{const idx=PARTS.map((p,i)=>[p,i]).filter(([p])=>p.sub===k);if(!idx.length)return;const h=document.createElement('div');h.className='gh';h.textContent=SUB[k];box.appendChild(h);
+ idx.forEach(([p,i])=>{const b=document.createElement('button');b.className='pb';b.textContent=p.name;b.onclick=()=>{selectPart(i);focusPart(i)};box.appendChild(b)})})}
+$('bSp').onclick=()=>{st.sp=!st.sp;$('bSp').classList.toggle('on',st.sp);$('side').hidden=!st.sp};
+function focusPart(i){if(st.view==='dash'||st.view==='pov')setView('orbit');const ms=PM[i];if(!ms.length)return;const c=new T.Vector3(),b=new T.Box3();ms.slice(0,60).forEach(m=>b.expandByObject(m));b.getCenter(c);const sz=b.getSize(new T.Vector3()).length();
+ const dir=cam.position.clone().sub(oc.target).normalize();tw={p0:R.worldToLocal(cam.position.clone()),t0:R.worldToLocal(oc.target.clone()),p1:R.worldToLocal(c.clone().addScaledVector(dir,Math.max(1.3,Math.min(4.5,sz*1.4)))),t1:R.worldToLocal(c.clone()),f0:cam.fov,f1:40,k:0}}
+
+/* ================= LABELS + DIMENSIONS ================= */
+const lbData=[[[1.74,.92,0],'LED headlight bar'],[[.4,2.88,0],'Stereo cameras + LiDAR mast'],[[-1.62,2.6,.62],'S-band high-gain dish'],[[-.15,2.28,0],'PV roof + radiation canopy'],[[1.4,.2,1.14],'NiTi mesh wheel + hub motor'],[[0,.27,0],'25 kWh solid-state battery'],[[-1.35,1.72,0],'Cargo bay, 500 kg'],[[-.46,1.98,-.36],'Commander (EVA suit)'],[[-.46,1.98,.36],'Science astronaut'],[[-.2,1.15,.86],'Radiator + dust-shield door'],[[.62,1.42,0],'Instrument panel, 3 displays'],[[-.02,1.18,0],'Hand controller'],[[1.55,1.28,.44],'Sample arm'],[[-.95,2.12,.72],'Ti-6Al-4V roll cage'],[[1.4,.97,.52],'Shock tower + coil-over'],[[.1,.56,.62],'Al-Li floor grid, X-braced']];
+const LB=lbData.map(([p,t])=>{const d=document.createElement('div');d.className='lb';d.textContent=t;d.style.display='none';document.body.appendChild(d);return{p:V3(...p),d,k:'lab'}});
+const dg=G(R);dg.visible=false;const dm=new T.LineBasicMaterial({color:0x5ff0e0,depthTest:false,transparent:true});
+const dl=(a,b,t)=>{dg.add(new T.Line(new T.BufferGeometry().setFromPoints([V3(...a),V3(...b)]),dm));const d=document.createElement('div');d.className='lb';d.textContent=t;d.style.display='none';document.body.appendChild(d);LB.push({p:V3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),d,k:'dim'})};
+dl([DIM.x0,.02,DIM.z1+.15],[DIM.x1,.02,DIM.z1+.15],'Length '+f1(DIM.L,2)+' m');dl([DIM.x1+.2,.02,DIM.z0],[DIM.x1+.2,.02,DIM.z1],'Width '+f1(DIM.W,2)+' m');dl([DIM.x0-.15,0,DIM.z0-.1],[DIM.x0-.15,DIM.H,DIM.z0-.1],'Height '+f1(DIM.H,2)+' m');dl([-1.4,.02,DIM.z0-.2],[1.4,.02,DIM.z0-.2],'Wheelbase 2.8 m');dl([-.9,0,.0],[-.9,.28,.0],'Belly 0.28 m');
+
+/* ================= SIMULATION LOOP ================= */
+const clk=new T.Clock(),V=3,RAD=16;let ang=0,vcur=0,spin=0,vprev=0,tickD=0;
+R.rotation.order='YXZ';
+const DN=300,dp=new Float32Array(DN*3).fill(-100),dv=new Float32Array(DN*3),dtl=new Float32Array(DN),dgeo=new T.BufferGeometry();let di=0;
+dgeo.setAttribute('position',new T.BufferAttribute(dp,3));const dpts=new T.Points(dgeo,new T.PointsMaterial({color:0x8a8a8a,size:.05,transparent:true,opacity:.55,depthWrite:false}));dpts.frustumCulled=false;sc.add(dpts);
+const f_=V3(0,0,0),s_=V3(0,0,0),pp=V3(0,0,0);
+function dustStep(dt){if(S.speed>.5){f_.set(1,0,0).applyQuaternion(R.quaternion);s_.set(0,0,1).applyQuaternion(R.quaternion);
+ ST.forEach(([s])=>{for(let k=0;k<2;k++){pp.set(s.position.x-.3,.1,s.position.z);R.localToWorld(pp);const i=di++%DN,u=.5+Math.random()*1.5,w=.4+Math.random()*1.2,q=(Math.random()-.5)*1.2;
+ dp[i*3]=pp.x;dp[i*3+1]=pp.y;dp[i*3+2]=pp.z;dv[i*3]=-f_.x*u+s_.x*q;dv[i*3+1]=w;dv[i*3+2]=-f_.z*u+s_.z*q;dtl[i]=2.5+Math.random()*2}})}
+ for(let i=0;i<DN;i++){if(dtl[i]>0){dtl[i]-=dt;dp[i*3]+=dv[i*3]*dt;dp[i*3+1]+=dv[i*3+1]*dt;dp[i*3+2]+=dv[i*3+2]*dt;dv[i*3+1]-=1.62*dt;const g=hgt(dp[i*3],dp[i*3+2])+.01;if(dp[i*3+1]<g){dp[i*3+1]=g;dv[i*3]=dv[i*3+1]=dv[i*3+2]=0}}else dp[i*3+1]=-100}
+ dgeo.attributes.position.needsUpdate=true}
+function mechStep(dt){DOORS.forEach(([p,k])=>{const g=SW.rad?-k*1.3:0;p.rotation.x+=(g-p.rotation.x)*Math.min(1,dt*2.5)})}
+function tele(dt){const n=S.night,pwr=n?.08:.5+(S.speed/10)*1.65;S.pw=S.estop?.3:pwr;S.pv=(n||!SW.pv)?0:.8;
+ S.soc=Math.max(0,Math.min(100,S.soc-(S.pw-S.pv)*dt*120/3600/25*100));S.bt+=((n?(SW.htr?6:-12):25)-S.bt)*dt*.12;S.rt+=((n?-85:(S.speed>1?42:30))-S.rt)*dt*.2;
+ if(S.speed>.5){S.dist+=S.speed/3.6*dt;S.dust+=dt*.02}if(S.dust>1.5)S.dust=.1;S.bus=120.4-S.pw*.35;
+ for(let i=0;i<4;i++)S.mtemp[i]+=((SW[['mFL','mFR','mRL','mRR'][i]]?(n?-60:30+S.speed*1.1+i):20)-S.mtemp[i])*dt*.1;
+ S.o2[0]=Math.max(0,S.o2[0]-dt*.004);S.o2[1]=Math.max(0,S.o2[1]-dt*.004);S.h2o[0]=Math.max(0,S.h2o[0]-dt*.003);S.h2o[1]=Math.max(0,S.h2o[1]-dt*.003)}
+let dispT=0,frame=0;
+const _a=V3(0,0,0),v3=V3(0,0,0),ctrl={x:0,z:0},eyeW=V3(0,0,0),tgtW=V3(0,0,0);
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);tt+=dt;S.t=tt;
+ /* speed ramp */
+ const goal=(S.mode===2&&!S.estop)?V:0;vprev=vcur;vcur+=(goal-vcur)*Math.min(1,dt*1.2);S.speed=vcur*3.6;S.lonA=(vcur-vprev)/Math.max(dt,1e-3);
+ S.yawRate=S.mode===3&&!S.estop?.3:vcur/RAD;S.latA=vcur*vcur/RAD;
+ if(S.mode===3&&!S.estop)spin+=.3*dt;
+ if(vcur>.01||spin){ang+=vcur/RAD*dt;const px=RAD*Math.sin(ang),pz=RAD*(1-Math.cos(ang)),ca=Math.cos(-ang-spin),sa=Math.sin(-ang-spin),h=(lx,lz)=>hgt(px+lx*ca+lz*sa,pz-lx*sa+lz*ca),a=h(1.4,1),b=h(1.4,-1),c=h(-1.4,1),d=h(-1.4,-1),dx=px-R.position.x,dz=pz-R.position.z;
+  const pp0=R.position.clone(),py0=R.rotation.y;R.rotation.y=-ang-spin;R.rotation.z=Math.atan(((a+b)-(c+d))/5.6);R.rotation.x=-Math.atan(((a+c)-(b+d))/4);R.position.set(px,(a+b+c+d)/4,pz);
+  if(!(VIEWS[st.view]&&VIEWS[st.view].att)){const dy=R.rotation.y-py0;[cam.position,oc.target].forEach(v=>v.sub(pp0).applyAxisAngle(UPV,dy).add(R.position))}
+  sun.position.set(px-8,7,pz+6);sun.target.position.copy(R.position);R.updateMatrixWorld(true)}
+ SP.forEach(w=>w.rotation.z-=(vcur/.42+(S.mode===3&&!S.estop?.3*1.7/.42:0))*dt);
+ ST.forEach(([s,sx],i)=>{const sz=i<2?(i===0?1:-1):(i===2?1:-1);const tgt=S.mode===3?sx*sz*.951:(vcur>.1?-sx*.087:0);s.rotation.y+=(tgt-s.rotation.y)*Math.min(1,dt*3)});
+ S.steer=(vcur>.1?5:0)*(S.mode===2?1:0);
+ /* controller deflection mirrors throttle + steer */
+ const thr=goal>0?(vcur<goal*.95?.55:.30):(vcur>.1?-.45:0),stk=S.mode===3?.7:(vcur>.1?.38:0);S.thr=thr;
+ HC.rotation.z+=(-thr*.4-HC.rotation.z)*Math.min(1,dt*6);HC.rotation.x+=(stk*.4-HC.rotation.x)*Math.min(1,dt*6);
+ S.px=R.position.x;S.pz=R.position.z;S.pitch=R.rotation.z;S.roll=R.rotation.x;const fw=V3(1,0,0).applyQuaternion(R.quaternion);S.heading=Math.atan2(fw.x,-fw.z);
+ if((frame++%10)===0){TRAIL.push([S.px,S.pz]);if(TRAIL.length>260)TRAIL.shift()}
+ dustStep(dt);mechStep(dt);tele(dt);updateCrew(dt,tt);
+ /* beacon strobe, tail lights, displays at 8 Hz */
+ bcnM.emissiveIntensity=SW.beacon?.2+Math.max(0,Math.sin(tt*6))*2.6:0;E.r.emissiveIntensity=SW.tail?1.6:0;E.w.emissiveIntensity=SW.head?2.2:.1;
+ dispT+=dt;if(dispT>.12){dispT=0;updateDisplays()}
+ /* explode */
+ exv+=((st.ex?1:0)-exv)*.08;EX.forEach(([g,d])=>g.position.set(d[0]*exv,d[1]*exv,d[2]*exv));
+ /* camera: tween, attached views, labels */
+ if(tw){tw.k=Math.min(1,tw.k+dt/.9);const k=sstep(tw.k);cam.position.copy(R.localToWorld(_a.lerpVectors(tw.p0,tw.p1,k)));oc.target.copy(R.localToWorld(_a.lerpVectors(tw.t0,tw.t1,k)));cam.fov=tw.f0+(tw.f1-tw.f0)*k;cam.updateProjectionMatrix();if(tw.k>=1)tw=null}
+ const av=VIEWS[st.view];if(av&&av.att){R.localToWorld(eyeW.set(...av.p));R.localToWorld(tgtW.set(...av.t));cam.position.copy(eyeW);cam.lookAt(tgtW);oc.target.copy(tgtW)}
+ LB.forEach(l=>{if(!st[l.k==='dim'?'dim':'lab']||exv>.05){l.d.style.display='none';return}R.localToWorld(v3.copy(l.p)).project(cam);if(v3.z>1){l.d.style.display='none';return}l.d.style.display='block';l.d.style.left=(v3.x*.5+.5)*innerWidth+'px';l.d.style.top=(-v3.y*.5+.5)*innerHeight+'px'});
+ /* telemetry strip */
+ if(frame%6===0)$('tm').innerHTML='<span>'+f1(S.speed)+' <i>km/h</i></span><span>'+f1(S.soc,0)+' <i>% SOC</i></span><span>'+f1(S.pw,2)+' <i>kW</i></span><span>'+f1(S.dist/1000,2)+' <i>km</i></span>';
+ if(!(av&&av.att))oc.update();rd.render(sc,cam)}
+setView('hero');
+loop();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();rd.setSize(innerWidth,innerHeight)});
+window.__R={R,S,SW,PARTS,PM,DIM,MP,FR,CREW,cam,oc,setView,setSwitch,setMode,selectPart,pressSwitch,VIEWS};
+
+</script>
+
+</body></html>
