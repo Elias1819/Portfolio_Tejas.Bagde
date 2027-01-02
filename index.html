@@ -1,4 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}@media(max-width:600px){header a[href*="linkedin.com"]{display:none}}
+.strip{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:16px;margin-bottom:20px}.strip img{flex:none;width:min(300px,78%);min-width:0;height:auto;scroll-snap-align:start;border:1px solid var(--line)}
+#story{margin-top:40px;text-align:center}#story .sub{font-size:27px;line-height:1.25;margin-bottom:24px}#story .strip{text-align:left}
 </style></head><body>
 <title>Tejas Bagde | CAD, PLM and 3D visualization engineer</title>
 <meta name="description" content="Mechanical engineer in CAD, PLM and 3D visualization. Ex-Volvo Group R&D. Live 3D CAD viewers, design documents and digital twins.">
@@ -159,6 +161,11 @@ footer{position:relative;z-index:1;margin-top:120px;padding:32px 0 calc(40px + e
 <div><h3>Next Gen Optimized Visualization Archive</h3>
 <p>A browser library for lightweight 3D models, so people without a CAD licence can open a design, look around it and decide. STEP goes in, GLB comes out, and the product structure stays.</p>
 <p class="did"><span class="mono">My part</span>I named it, designed it and built the proof of concept.</p></div>
+</div>
+<div id="story">
+<h3 class="sub">From STEP to GLB, in eight pages</h3>
+<div class="strip rv" tabindex="0" role="region" aria-label="STEP to GLB, eight pages"><img src="m/story/1.jpg" width="1080" height="1350" loading="lazy" alt="Heavy CAD in, light 3D out"><img src="m/story/2.jpg" width="1080" height="1350" loading="lazy" alt="Big CAD files never get opened"><img src="m/story/3.jpg" width="1080" height="1350" loading="lazy" alt="Small file, faithful model: hierarchy, names, colours and placement"><img src="m/story/4.jpg" width="1080" height="1350" loading="lazy" alt="Six steps: read the tree, load, mesh once, keep colours, write GLB, validate"><img src="m/story/5.jpg" width="1080" height="1350" loading="lazy" alt="Mesh once, reuse everywhere"><img src="m/story/6.jpg" width="1080" height="1350" loading="lazy" alt="Same model at a fraction of the size"><img src="m/story/7.jpg" width="1080" height="1350" loading="lazy" alt="Verified before it ships"><img src="m/story/8.jpg" width="1080" height="1350" loading="lazy" alt="Structure first, size second"></div>
+<div class="row"><button class="btn" type="button" data-go="-1">Previous</button><button class="btn" type="button" data-go="1">Next</button></div>
 </div>
 </section>
 
@@ -534,4 +541,5 @@ document.addEventListener('pointermove',function(ev){var c=ev.target.closest&&ev
 
 
 
+<script>(function(){var s=document.querySelector('.strip');if(!s)return;[].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.addEventListener('click',function(){var w=s.querySelector('img').offsetWidth+20;s.scrollBy({left:w*b.dataset.go,behavior:'smooth'})})})})();</script>
 </body></html>
